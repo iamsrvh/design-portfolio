@@ -1,21 +1,24 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   ArrowUpRight,
-  ArrowDownRight,
   Sun,
   Moon,
   X,
   Copy,
   Check,
-  Download,
   Menu,
   Image as ImageIcon,
+  ZoomIn,
 } from 'lucide-react';
 
 /**
  * Project Data
- * Structured for quick scanning by a Senior Design Manager.
- * Swap the custom mockup previews with real WebP assets in /public/projects/ when ready.
+ * To add pictures to any project:
+ * 1. Create a folder in VS Code: public/projects/<project-id>/
+ * 2. Drop your images inside named:
+ *    - cover.png (or .jpg / .webp) -> Main card & top banner image
+ *    - 1.png, 2.png, 3.png, 4.png  -> Gallery pictures inside the project page
+ * Any image you add will appear automatically (supports .png, .jpg, .jpeg, .webp).
  */
 const PROJECTS = [
   {
@@ -23,6 +26,13 @@ const PROJECTS = [
     number: '01',
     title: 'Ocean Constructions Pvt Ltd',
     tags: ['Brand & Identity'],
+    coverImage: '/projects/ocean-constructions/cover',
+    gallery: [
+      '/projects/ocean-constructions/1',
+      '/projects/ocean-constructions/2',
+      '/projects/ocean-constructions/3',
+      '/projects/ocean-constructions/4',
+    ],
     summary:
       'Co-founded corporate brand identity featuring a metallic geometric logo system, color and typography guidelines, and responsive web presence.',
     role: 'Creative Brand Designer (Freelance)',
@@ -41,6 +51,13 @@ const PROJECTS = [
     number: '02',
     title: 'Workplace Campaigns & Spatial Print',
     tags: ['Print & Campaigns'],
+    coverImage: '/projects/inmobi-campus/cover',
+    gallery: [
+      '/projects/inmobi-campus/1',
+      '/projects/inmobi-campus/2',
+      '/projects/inmobi-campus/3',
+      '/projects/inmobi-campus/4',
+    ],
     summary:
       'On-site visual communication suite including sustainability awareness posters, annual recognition wall, laser-engraved dark walnut signage with white ink fill, and an A3 newspaper-style commemorative tribute layout.',
     role: 'On-Site Designer (Orion FMS at InMobi)',
@@ -64,6 +81,13 @@ const PROJECTS = [
     number: '03',
     title: 'Vision Forge — AI Creative Studio',
     tags: ['UI Design'],
+    coverImage: '/projects/vision-forge/cover',
+    gallery: [
+      '/projects/vision-forge/1',
+      '/projects/vision-forge/2',
+      '/projects/vision-forge/3',
+      '/projects/vision-forge/4',
+    ],
     summary:
       'End-to-end dark-mode SaaS interface design for an AI image editing platform featuring a minimal workspace, tool rail, and interactive before/after preview layout.',
     role: 'UI Designer & Frontend Builder',
@@ -82,6 +106,13 @@ const PROJECTS = [
     number: '04',
     title: 'Bonzoas — Apparel E-Commerce',
     tags: ['UI Design'],
+    coverImage: '/projects/bonzoas-ecommerce/cover',
+    gallery: [
+      '/projects/bonzoas-ecommerce/1',
+      '/projects/bonzoas-ecommerce/2',
+      '/projects/bonzoas-ecommerce/3',
+      '/projects/bonzoas-ecommerce/4',
+    ],
     summary:
       'Editorial-style online clothing storefront focused on clean visual hierarchy, lookbook product cards, and frictionless browsing.',
     role: 'UI & Visual Designer',
@@ -126,7 +157,8 @@ const DESIGN_TOOLKIT = [
   'Affinity Photo',
   'CorelDRAW',
   'Canva',
-  'AutoCAD Web','Adobe Photoshop'
+  'AutoCAD Web',
+  'Adobe Photoshop',
 ];
 
 const CODE_TOOLKIT = ['React', 'Tailwind CSS', 'HTML5 / CSS3'];
@@ -159,11 +191,54 @@ const EXPERIENCE = [
 ];
 
 /**
- * Bespoke Visual Mockup Previews
- * Renders gallery-grade typographic & geometric compositions for each project
- * so the portfolio looks polished immediately before swapping in WebP exports.
+ * SmartImage Component
+ * Automatically tries .png, .jpg, .jpeg, and .webp extensions so any image
+ * dropped into /public/projects/<id>/ loads without manual extension edits.
  */
-function ProjectPreview({ projectId, isDark, expanded = false }) {
+function SmartImage({ basePath, alt, className, onLoadSuccess, onAllFailed }) {
+  const hasExt = /\.(png|jpe?g|webp|gif|svg)$/i.test(basePath);
+  const candidates = hasExt
+    ? [basePath]
+    : [`${basePath}.png`, `${basePath}.jpg`, `${basePath}.jpeg`, `${basePath}.webp`];
+
+  const [index, setIndex] = useState(0);
+  const [exhausted, setExhausted] = useState(false);
+
+  useEffect(() => {
+    setIndex(0);
+    setExhausted(false);
+  }, [basePath]);
+
+  if (exhausted || index >= candidates.length) {
+    return null;
+  }
+
+  return (
+    <img
+      src={candidates[index]}
+      alt={alt}
+      className={className}
+      onLoad={() => {
+        if (onLoadSuccess) onLoadSuccess(candidates[index]);
+      }}
+      onError={() => {
+        const next = index + 1;
+        if (next < candidates.length) {
+          setIndex(next);
+        } else {
+          setExhausted(true);
+          if (onAllFailed) onAllFailed();
+        }
+      }}
+    />
+  );
+}
+
+/**
+ * Fallback Vector/UI Preview
+ * Shown automatically until a real cover image is placed in /public/projects/<id>/cover.(png|jpg|webp)
+ */
+function FallbackPreview({ projectId, isDark, expanded = false }) {
   const heightClass = expanded ? 'h-72 sm:h-96' : 'h-64 sm:h-72';
 
   switch (projectId) {
@@ -174,9 +249,7 @@ function ProjectPreview({ projectId, isDark, expanded = false }) {
             isDark ? 'bg-[#13161A]' : 'bg-[#EAECEF]'
           }`}
         >
-          {/* Architectural Grid */}
           <div className="relative w-full max-w-md flex items-center justify-between gap-6">
-            {/* Metallic Monogram Emblem */}
             <div
               className={`w-32 h-32 sm:w-36 sm:h-36 rounded-2xl border flex items-center justify-center relative overflow-hidden transition-transform duration-500 group-hover:scale-[1.03] ${
                 isDark
@@ -210,7 +283,6 @@ function ProjectPreview({ projectId, isDark, expanded = false }) {
               </svg>
             </div>
 
-            {/* Identity System Spec Sheet */}
             <div className="flex-1 space-y-3">
               <div className="text-[10px] uppercase tracking-[0.22em] opacity-60">
                 Identity System · 01
@@ -240,7 +312,6 @@ function ProjectPreview({ projectId, isDark, expanded = false }) {
           }`}
         >
           <div className="flex items-end justify-center gap-4 w-full max-w-md transition-transform duration-500 group-hover:scale-[1.02]">
-            {/* Poster 1 */}
             <div
               className={`w-28 sm:w-32 h-40 sm:h-44 rounded-md border p-3.5 flex flex-col justify-between shadow-sm ${
                 isDark
@@ -255,7 +326,6 @@ function ProjectPreview({ projectId, isDark, expanded = false }) {
               <div className="w-full h-1 bg-[#B86B43] rounded-full" />
             </div>
 
-            {/* Walnut Laser-Engraved Signage Plaque */}
             <div className="w-36 sm:w-44 h-48 sm:h-52 rounded-md border border-[#5A4231] bg-gradient-to-b from-[#463122] to-[#2F1F15] p-4 flex flex-col justify-between text-[#E8D5C0] shadow-md">
               <div className="flex items-center justify-between text-[8px] uppercase tracking-[0.2em] opacity-75">
                 <span>Walnut</span>
@@ -365,10 +435,143 @@ function ProjectPreview({ projectId, isDark, expanded = false }) {
   }
 }
 
+/**
+ * ProjectPreview
+ * Shows cover.(png|jpg|webp) if present in /public/projects/<id>/,
+ * otherwise displays the custom vector/UI preview.
+ */
+function ProjectPreview({ project, isDark, expanded = false }) {
+  const [coverFailed, setCoverFailed] = useState(false);
+  const heightClass = expanded ? 'h-72 sm:h-[440px]' : 'h-64 sm:h-72';
+
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [project.id]);
+
+  if (!project.coverImage || coverFailed) {
+    return <FallbackPreview projectId={project.id} isDark={isDark} expanded={expanded} />;
+  }
+
+  return (
+    <div
+      className={`relative w-full ${heightClass} overflow-hidden ${
+        isDark ? 'bg-[#141417]' : 'bg-[#EAE8E1]'
+      }`}
+    >
+      <SmartImage
+        basePath={project.coverImage}
+        alt={project.title}
+        onAllFailed={() => setCoverFailed(true)}
+        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+      />
+    </div>
+  );
+}
+
+/**
+ * ProjectGallery
+ * Renders pictures inside the project page from /public/projects/<id>/1, 2, 3, 4
+ * with click-to-zoom lightbox support.
+ */
+function ProjectGallery({ project, isDark, theme, onZoomImage }) {
+  const [loadedMap, setLoadedMap] = useState({});
+  const [failedMap, setFailedMap] = useState({});
+
+  useEffect(() => {
+    setLoadedMap({});
+    setFailedMap({});
+  }, [project.id]);
+
+  const loadedCount = Object.keys(loadedMap).length;
+  const items = project.gallery || [];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xs uppercase tracking-[0.18em] font-semibold">Project Visuals</h3>
+        {loadedCount > 0 && (
+          <span className={`text-xs ${theme.muted}`}>
+            Click any image to inspect full screen
+          </span>
+        )}
+      </div>
+
+      {/* Gallery Grid */}
+      <div
+        className={`grid gap-4 ${
+          loadedCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+        }`}
+      >
+        {items.map((basePath, idx) => {
+          if (failedMap[basePath]) return null;
+          const resolvedSrc = loadedMap[basePath];
+
+          return (
+            <div
+              key={basePath}
+              onClick={() => resolvedSrc && onZoomImage(resolvedSrc)}
+              role={resolvedSrc ? 'button' : undefined}
+              tabIndex={resolvedSrc ? 0 : undefined}
+              onKeyDown={(e) => {
+                if (resolvedSrc && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  onZoomImage(resolvedSrc);
+                }
+              }}
+              className={`group/img relative rounded-xl border overflow-hidden transition-all ${
+                resolvedSrc ? 'cursor-zoom-in' : 'hidden'
+              } ${theme.border} ${isDark ? 'bg-[#141417]' : 'bg-[#EFECE5]'}`}
+            >
+              <SmartImage
+                basePath={basePath}
+                alt={`${project.title} — Visual ${idx + 1}`}
+                onLoadSuccess={(url) =>
+                  setLoadedMap((prev) => ({ ...prev, [basePath]: url }))
+                }
+                onAllFailed={() =>
+                  setFailedMap((prev) => ({ ...prev, [basePath]: true }))
+                }
+                className="w-full h-auto max-h-[460px] object-contain mx-auto transition-transform duration-300 group-hover/img:scale-[1.015]"
+              />
+              {resolvedSrc && (
+                <div className="absolute bottom-3 right-3 p-2 rounded-full bg-black/65 text-white opacity-0 group-hover/img:opacity-100 transition-opacity">
+                  <ZoomIn className="w-4 h-4" />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Helpful empty-state guide shown only until you drop images into public/projects/<id>/ */}
+      {loadedCount === 0 && (
+        <div
+          className={`rounded-xl border border-dashed p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${theme.border} ${theme.surfaceSubtle}`}
+        >
+          <div className={`p-3 rounded-full border ${theme.border} ${theme.surface}`}>
+            <ImageIcon className={`w-5 h-5 ${theme.muted}`} />
+          </div>
+          <div className="space-y-1">
+            <div className="text-sm font-medium">Add Pictures to This Project Page</div>
+            <p className={`text-xs leading-relaxed ${theme.muted}`}>
+              In VS Code, create <code className="font-mono">public/projects/{project.id}/</code>{' '}
+              and drop images named <code className="font-mono">1.png</code>,{' '}
+              <code className="font-mono">2.png</code>, <code className="font-mono">3.png</code>, or{' '}
+              <code className="font-mono">4.png</code> (also works with{' '}
+              <code className="font-mono">.jpg</code> or <code className="font-mono">.webp</code>).
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const [isDark, setIsDark] = useState(false);
   const [activeFilter, setActiveFilter] = useState('All');
   const [selectedProject, setSelectedProject] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -378,16 +581,20 @@ export default function App() {
       ? PROJECTS
       : PROJECTS.filter((project) => project.tags.includes(activeFilter));
 
-  // Close modal on Escape key & lock body scroll when modal is open
+  // Close lightbox or modal on Escape key & lock body scroll when open
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setSelectedProject(null);
-        setMobileMenuOpen(false);
+        if (lightboxImage) {
+          setLightboxImage(null);
+        } else {
+          setSelectedProject(null);
+          setMobileMenuOpen(false);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    if (selectedProject) {
+    if (selectedProject || lightboxImage) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -396,7 +603,7 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
-  }, [selectedProject]);
+  }, [selectedProject, lightboxImage]);
 
   // Copy email with safe fallback
   const handleCopyEmail = useCallback(async () => {
@@ -434,9 +641,6 @@ export default function App() {
     btnPrimary: isDark
       ? 'bg-[#F4F3EF] text-[#0C0C0E] hover:bg-[#E2E0D8]'
       : 'bg-[#121212] text-[#F8F7F4] hover:bg-[#2A2A2E]',
-    btnSecondary: isDark
-      ? 'border-[#2E2E34] text-[#F4F3EF] hover:bg-[#19191E]'
-      : 'border-[#D5D2C8] text-[#121212] hover:bg-[#EFECE5]',
   };
 
   return (
@@ -597,7 +801,6 @@ export default function App() {
               UI Designer bridging brand identity, graphic and print production, and clean digital
               interfaces built for clarity.
             </p>
-
           </div>
         </section>
 
@@ -654,9 +857,9 @@ export default function App() {
                   }}
                   className={`group cursor-pointer rounded-2xl border overflow-hidden transition-all duration-300 flex flex-col ${theme.border} ${theme.surface} hover:border-current/30`}
                 >
-                  {/* Visual Mockup Container */}
+                  {/* Visual Mockup / Cover Container */}
                   <div className={`border-b ${theme.border}`}>
-                    <ProjectPreview projectId={project.id} isDark={isDark} />
+                    <ProjectPreview project={project} isDark={isDark} />
                   </div>
 
                   {/* Card Details */}
@@ -834,7 +1037,7 @@ export default function App() {
 
             <div className="flex flex-wrap items-center gap-6 pt-4 text-sm">
               <a
-                href="https://www.linkedin.com"
+                href="https://www.linkedin.com/in/sarveshkrmahato"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`inline-flex items-center gap-1 hover:opacity-70 transition-opacity ${theme.muted}`}
@@ -872,7 +1075,7 @@ export default function App() {
         </div>
       </footer>
 
-      {/* 4. INTERACTIVE CASE STUDY MODAL */}
+      {/* 4. INTERACTIVE CASE STUDY MODAL (PROJECT PAGE) */}
       {selectedProject && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
@@ -908,7 +1111,7 @@ export default function App() {
 
             {/* Expanded Visual Showcase */}
             <div className={`border-b ${theme.border}`}>
-              <ProjectPreview projectId={selectedProject.id} isDark={isDark} expanded />
+              <ProjectPreview project={selectedProject} isDark={isDark} expanded />
             </div>
 
             {/* Modal Content */}
@@ -990,24 +1193,41 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Gallery Asset Slot */}
-              <div
-                className={`rounded-xl border border-dashed p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${theme.border} ${theme.surfaceSubtle}`}
-              >
-                <div className={`p-3 rounded-full border ${theme.border} ${theme.surface}`}>
-                  <ImageIcon className={`w-5 h-5 ${theme.muted}`} />
-                </div>
-                <div className="space-y-1">
-                  <div className="text-sm font-medium">Additional Project Gallery Slot</div>
-                  <p className={`text-xs leading-relaxed ${theme.muted}`}>
-                    Place high-resolution WebP mockups, brand guidelines, or final print photography
-                    in <code className="font-mono">/public/projects/{selectedProject.id}/</code> to
-                    display full-bleed visuals here.
-                  </p>
-                </div>
-              </div>
+              {/* Project Pictures Gallery */}
+              <ProjectGallery
+                project={selectedProject}
+                isDark={isDark}
+                theme={theme}
+                onZoomImage={(url) => setLightboxImage(url)}
+              />
             </div>
           </div>
+        </div>
+      )}
+
+      {/* FULLSCREEN IMAGE LIGHTBOX */}
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-8 bg-black/90 backdrop-blur-md"
+          onClick={() => setLightboxImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full screen project image"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxImage(null)}
+            aria-label="Close full screen image"
+            className="fixed top-5 right-5 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxImage}
+            alt="Full screen project visual"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+          />
         </div>
       )}
     </div>
