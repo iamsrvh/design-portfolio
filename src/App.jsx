@@ -598,24 +598,6 @@ export default function App() {
               interfaces built for clarity.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <a
-                href="#work"
-                className={`inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-sm font-medium transition-colors ${theme.btnPrimary}`}
-              >
-                <span>View Selected Work</span>
-                <ArrowDownRight className="w-4 h-4" />
-              </a>
-              <a
-                href="/Sarvesh-Mahato-UI-Designer-Resume.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-2 px-6 py-3.5 rounded-full border text-sm font-medium transition-colors ${theme.btnSecondary}`}
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Resume (PDF)</span>
-              </a>
-            </div>
           </div>
         </section>
 
