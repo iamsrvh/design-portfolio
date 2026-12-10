@@ -25,7 +25,7 @@ const PROJECTS = [
     tags: ['Brand & Identity'],
     summary:
       'Co-founded corporate brand identity featuring a metallic geometric logo system, color and typography guidelines, and responsive web presence.',
-    role: 'Co-Founder & Brand Designer',
+    role: 'Creative Brand Designer (Freelance)',
     timeline: 'Jun 2026 – Present',
     tools: ['Affinity Designer', 'Figma', 'React & Tailwind CSS'],
     deliverables: ['Monogram Logo System', 'Brand Guidelines', 'Responsive Web UI'],
