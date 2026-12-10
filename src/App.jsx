@@ -126,7 +126,7 @@ const DESIGN_TOOLKIT = [
   'Affinity Photo',
   'CorelDRAW',
   'Canva',
-  'AutoCAD Web',
+  'AutoCAD Web','Adobe Photoshop'
 ];
 
 const CODE_TOOLKIT = ['React', 'Tailwind CSS', 'HTML5 / CSS3'];
@@ -139,7 +139,7 @@ const EXPERIENCE = [
     type: 'Experience',
   },
   {
-    role: 'Co-Founder & Brand Designer',
+    role: 'Creative Brand Designer (Freelance)',
     org: 'Ocean Constructions Pvt Ltd',
     period: 'Jun 2026 – Present',
     type: 'Experience',
