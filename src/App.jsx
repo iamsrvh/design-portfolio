@@ -102,33 +102,37 @@ const PROJECTS = [
       'Resulted in a cohesive, developer-ready interface system that demonstrates end-to-end fluency from visual design tokens to live browser implementation.',
   },
   {
-    id: 'bonzoas-ecommerce',
+    id: 'creatives',
     number: '04',
-    title: 'Bonzoas — Apparel E-Commerce',
-    tags: ['UI Design'],
-    coverImage: '/projects/bonzoas-ecommerce/cover',
+    title: 'Creatives — Personal Art & Visual Explorations',
+    tags: ['Creatives', 'Brand & Identity'],
+    coverImage: '/projects/creatives/cover',
     gallery: [
-      '/projects/bonzoas-ecommerce/1',
-      '/projects/bonzoas-ecommerce/2',
-      '/projects/bonzoas-ecommerce/3',
-      '/projects/bonzoas-ecommerce/4',
+      '/projects/creatives/1',
+      '/projects/creatives/2',
+      '/projects/creatives/3',
+      '/projects/creatives/4',
+      '/projects/creatives/5',
+      '/projects/creatives/6',
+      '/projects/creatives/7',
+      '/projects/creatives/8',
     ],
     summary:
-      'Editorial-style online clothing storefront focused on clean visual hierarchy, lookbook product cards, and frictionless browsing.',
-    role: 'UI & Visual Designer',
-    timeline: '2025 · Product Concept',
-    tools: ['Figma', 'Affinity Photo', 'React'],
-    deliverables: ['Storefront UI', 'Lookbook Product Cards', 'Cart & Checkout Flow'],
+      'Curated archive of personal graphic artworks, typographic posters, digital illustrations, and experimental visual studies.',
+    role: 'Visual Artist & Graphic Designer',
+    timeline: 'Ongoing · Personal Archive',
+    tools: ['Adobe Photoshop', 'Affinity Designer', 'Affinity Photo', 'CorelDRAW'],
+    deliverables: ['Editorial Posters', 'Digital Artworks', 'Typography Studies'],
     brief:
-      'Modern apparel storefronts often overwhelm shoppers with competing badges and dense filters. Bonzoas was designed to restore editorial breathing room while keeping size selection and checkout effortless.',
+      'Beyond client and workplace deliverables, personal creative exploration serves as a sandbox for testing bold typography, color moods, composition, and visual storytelling.',
     direction:
-      'Built an asymmetric lookbook-inspired product grid with generous whitespace, subtle hover states for secondary angles, and a slide-over cart drawer that keeps users anchored to their browsing context.',
+      'Experimented with Swiss-inspired grid layouts, tactile textures, expressive serif-and-sans pairings, and photo-manipulation studies—translating everyday observations into self-contained visual pieces.',
     impact:
-      'Created a scalable e-commerce component system focused on visual merchandising clarity, mobile thumb-zone ergonomics, and minimal checkout friction.',
+      'Acts as an evolving visual laboratory that continuously informs brand identity systems, campaign key visuals, and UI art direction.',
   },
 ];
 
-const FILTERS = ['All', 'Brand & Identity', 'UI Design', 'Print & Campaigns'];
+const FILTERS = ['All', 'Brand & Identity', 'UI Design', 'Print & Campaigns', 'Creatives'];
 
 const CAPABILITIES = [
   {
@@ -347,39 +351,70 @@ function FallbackPreview({ projectId, isDark, expanded = false }) {
         </div>
       );
 
-    case 'bonzoas-ecommerce':
+    case 'creatives':
       return (
         <div
           className={`relative w-full ${heightClass} overflow-hidden flex items-center justify-center p-6 transition-colors duration-300 ${
-            isDark ? 'bg-[#151517]' : 'bg-[#F0EFEA]'
+            isDark ? 'bg-[#141316]' : 'bg-[#ECE9E2]'
           }`}
         >
-          <div
-            className={`w-full max-w-md rounded-xl border p-4 shadow-sm transition-transform duration-500 group-hover:scale-[1.02] ${
-              isDark
-                ? 'bg-[#101012] border-[#26262A] text-[#F4F3EF]'
-                : 'bg-[#FFFFFF] border-[#E3E1DA] text-[#121212]'
-            }`}
-          >
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-current/10 text-[9px] uppercase tracking-[0.2em]">
-              <span className="font-semibold">BONZOAS</span>
-              <span className="opacity-60">AW26 · Lookbook</span>
-              <span>Bag (1)</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { name: 'Linen Overshirt', price: '₹3,490', tone: isDark ? 'bg-[#202024]' : 'bg-[#ECEAE3]' },
-                { name: 'Pleated Trouser', price: '₹4,200', tone: isDark ? 'bg-[#252422]' : 'bg-[#E5E1D8]' },
-                { name: 'Heavyweight Tee', price: '₹1,890', tone: isDark ? 'bg-[#1E2022]' : 'bg-[#E8EAEC]' },
-              ].map((item) => (
-                <div key={item.name} className="space-y-1.5">
-                  <div className={`h-24 sm:h-28 rounded-md ${item.tone} flex items-end p-2`}>
-                    <span className="text-[8px] uppercase tracking-wider opacity-50">S M L</span>
-                  </div>
-                  <div className="text-[10px] font-medium truncate">{item.name}</div>
-                  <div className="text-[9px] opacity-60">{item.price}</div>
+          <div className="grid grid-cols-3 gap-3.5 w-full max-w-md transition-transform duration-500 group-hover:scale-[1.02]">
+            {/* Poster Study 01 */}
+            <div
+              className={`h-40 sm:h-48 rounded-lg border p-3 flex flex-col justify-between shadow-sm ${
+                isDark
+                  ? 'bg-[#1B1A1E] border-[#2D2B33] text-[#F4F3EF]'
+                  : 'bg-[#FAF9F6] border-[#DCD8CE] text-[#141414]'
+              }`}
+            >
+              <div className="flex justify-between items-center text-[7px] uppercase tracking-[0.2em] opacity-55">
+                <span>Art</span>
+                <span>01</span>
+              </div>
+              <div className="my-auto flex items-center justify-center">
+                <div className="w-12 h-12 rounded-full border border-current/30 flex items-center justify-center">
+                  <div className="w-5 h-5 rounded-full bg-[#C86D51]" />
                 </div>
-              ))}
+              </div>
+              <div className="font-serif-editorial italic text-sm leading-none">Form &amp; Grain</div>
+            </div>
+
+            {/* Center Editorial Art Card */}
+            <div className="h-40 sm:h-48 rounded-lg border border-[#2C2C32] bg-[#16161A] text-[#F4F3EF] p-3.5 flex flex-col justify-between shadow-md -translate-y-1.5">
+              <div className="text-[7px] uppercase tracking-[0.22em] text-[#9A9994]">
+                Archive · 2026
+              </div>
+              <div className="space-y-1">
+                <div className="font-serif-editorial italic text-xl sm:text-2xl leading-none">
+                  Visual
+                </div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4A373]">
+                  Studies
+                </div>
+              </div>
+              <div className="text-[7px] uppercase tracking-widest opacity-55">
+                Poster · Type · Art
+              </div>
+            </div>
+
+            {/* Poster Study 03 */}
+            <div
+              className={`h-40 sm:h-48 rounded-lg border p-3 flex flex-col justify-between shadow-sm ${
+                isDark
+                  ? 'bg-[#1E2024] border-[#2F3238] text-[#F4F3EF]'
+                  : 'bg-[#E2E5E9] border-[#CDD2D9] text-[#15171A]'
+              }`}
+            >
+              <div className="flex justify-between items-center text-[7px] uppercase tracking-[0.2em] opacity-55">
+                <span>Type</span>
+                <span>03</span>
+              </div>
+              <div className="space-y-1.5 my-auto">
+                <div className="h-1.5 w-full bg-current/80 rounded-full" />
+                <div className="h-1.5 w-3/4 bg-current/45 rounded-full" />
+                <div className="h-1.5 w-1/2 bg-current/25 rounded-full" />
+              </div>
+              <div className="text-[8px] uppercase tracking-[0.16em] opacity-70">Grid Series</div>
             </div>
           </div>
         </div>
@@ -556,9 +591,9 @@ function ProjectGallery({ project, isDark, theme, onZoomImage }) {
             <p className={`text-xs leading-relaxed ${theme.muted}`}>
               In VS Code, create <code className="font-mono">public/projects/{project.id}/</code>{' '}
               and drop images named <code className="font-mono">1.png</code>,{' '}
-              <code className="font-mono">2.png</code>, <code className="font-mono">3.png</code>, or{' '}
-              <code className="font-mono">4.png</code> (also works with{' '}
-              <code className="font-mono">.jpg</code> or <code className="font-mono">.webp</code>).
+              <code className="font-mono">2.png</code>, <code className="font-mono">3.png</code>, and
+              onward (also works with <code className="font-mono">.jpg</code> or{' '}
+              <code className="font-mono">.webp</code>).
             </p>
           </div>
         </div>
