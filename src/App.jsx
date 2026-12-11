@@ -1072,7 +1072,7 @@ export default function App() {
 
             <div className="flex flex-wrap items-center gap-6 pt-4 text-sm">
               <a
-                href="https://www.linkedin.com/in/sarveshkrmahato"
+                href="https://www.linkedin.com/in/sarveshmahato/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`inline-flex items-center gap-1 hover:opacity-70 transition-opacity ${theme.muted}`}
