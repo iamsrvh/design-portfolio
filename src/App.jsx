@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ArrowUpRight,
   Sun,
@@ -172,77 +172,118 @@ const EXPERIENCE = [
     role: 'Designer',
     org: 'Orion Facility Management Services (On-site at InMobi, Bengaluru)',
     period: 'Apr 2026 – Present',
+    year: '2026',
     type: 'Experience',
   },
   {
     role: 'Creative Brand Designer (Freelance)',
     org: 'Ocean Constructions Pvt Ltd',
     period: 'Jun 2026 – Present',
+    year: '2026',
     type: 'Experience',
   },
   {
     role: 'Operations Executive',
     org: 'Aegis / Startek',
     period: 'Nov 2025 – Mar 2026',
+    year: '2025',
     type: 'Experience',
   },
   {
     role: 'B.Tech in Computer Science & Engineering',
     org: 'ITER, SOA University, Bhubaneswar',
     period: '2020 – 2024',
+    year: '2024',
     type: 'Education',
   },
 ];
 
-/**
- * SmartImage Component
- * Automatically tries .png, .jpg, .jpeg, and .webp extensions so any image
- * dropped into /public/projects/<id>/ loads without manual extension edits.
- */
-function SmartImage({ basePath, alt, className, onLoadSuccess, onAllFailed }) {
-  const hasExt = /\.(png|jpe?g|webp|gif|svg)$/i.test(basePath);
-  const candidates = hasExt
-    ? [basePath]
-    : [`${basePath}.png`, `${basePath}.jpg`, `${basePath}.jpeg`, `${basePath}.webp`];
+const IMAGE_EXTENSIONS = ['.webp', '.png', '.jpg', '.jpeg'];
 
-  const [index, setIndex] = useState(0);
-  const [exhausted, setExhausted] = useState(false);
+/**
+ * SmartImage
+ * Automatically probes .webp, .png, .jpg, and .jpeg for a given base path
+ * so user-uploaded assets load without requiring code edits.
+ */
+function SmartImage({ basePath, alt, className = '', onLoaded, onAllFailed }) {
+  const [extIndex, setExtIndex] = useState(0);
+  const [failedAll, setFailedAll] = useState(false);
 
   useEffect(() => {
-    setIndex(0);
-    setExhausted(false);
+    setExtIndex(0);
+    setFailedAll(false);
   }, [basePath]);
 
-  if (exhausted || index >= candidates.length) {
+  if (!basePath || failedAll) {
     return null;
   }
 
+  const currentSrc = `${basePath}${IMAGE_EXTENSIONS[extIndex]}`;
+
+  const handleError = () => {
+    if (extIndex < IMAGE_EXTENSIONS.length - 1) {
+      setExtIndex((prev) => prev + 1);
+    } else {
+      setFailedAll(true);
+      if (onAllFailed) onAllFailed();
+    }
+  };
+
   return (
     <img
-      src={candidates[index]}
+      src={currentSrc}
       alt={alt}
-      className={className}
+      loading="lazy"
       onLoad={() => {
-        if (onLoadSuccess) onLoadSuccess(candidates[index]);
+        if (onLoaded) onLoaded(currentSrc);
       }}
-      onError={() => {
-        const next = index + 1;
-        if (next < candidates.length) {
-          setIndex(next);
-        } else {
-          setExhausted(true);
-          if (onAllFailed) onAllFailed();
-        }
-      }}
+      onError={handleError}
+      className={className}
     />
   );
 }
 
 /**
- * Fallback Vector/UI Preview
- * Shown automatically until a real cover image is placed in /public/projects/<id>/cover.(png|jpg|webp)
+ * ProjectPreview
+ * Displays the uploaded cover image if present in /public/projects/<id>/cover.*,
+ * and falls back seamlessly to a gallery-grade bespoke mockup preview.
  */
-function FallbackPreview({ projectId, isDark, expanded = false }) {
+function ProjectPreview({ project, isDark, expanded = false }) {
+  const [coverLoaded, setCoverLoaded] = useState(false);
+  const [coverMissing, setCoverMissing] = useState(false);
+
+  useEffect(() => {
+    setCoverLoaded(false);
+    setCoverMissing(false);
+  }, [project.id]);
+
+  const heightClass = expanded ? 'h-72 sm:h-96' : 'h-64 sm:h-72';
+
+  if (!coverMissing) {
+    return (
+      <div className={`relative w-full ${heightClass} overflow-hidden`}>
+        <SmartImage
+          basePath={project.coverImage}
+          alt={`${project.title} cover`}
+          onLoaded={() => setCoverLoaded(true)}
+          onAllFailed={() => setCoverMissing(true)}
+          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
+            coverLoaded ? 'opacity-100' : 'opacity-0 absolute inset-0'
+          }`}
+        />
+        {!coverLoaded && <FallbackMockup projectId={project.id} isDark={isDark} expanded={expanded} />}
+      </div>
+    );
+  }
+
+  return <FallbackMockup projectId={project.id} isDark={isDark} expanded={expanded} />;
+}
+
+/**
+ * FallbackMockup
+ * Bespoke vector & editorial compositions shown when no custom cover file is present yet.
+ */
+function FallbackMockup({ projectId, isDark, expanded = false }) {
   const heightClass = expanded ? 'h-72 sm:h-96' : 'h-64 sm:h-72';
 
   switch (projectId) {
@@ -355,66 +396,44 @@ function FallbackPreview({ projectId, isDark, expanded = false }) {
       return (
         <div
           className={`relative w-full ${heightClass} overflow-hidden flex items-center justify-center p-6 transition-colors duration-300 ${
-            isDark ? 'bg-[#141316]' : 'bg-[#ECE9E2]'
+            isDark ? 'bg-[#151417]' : 'bg-[#EFECE6]'
           }`}
         >
-          <div className="grid grid-cols-3 gap-3.5 w-full max-w-md transition-transform duration-500 group-hover:scale-[1.02]">
-            {/* Poster Study 01 */}
+          <div className="grid grid-cols-3 gap-3 w-full max-w-md transition-transform duration-500 group-hover:scale-[1.02]">
             <div
-              className={`h-40 sm:h-48 rounded-lg border p-3 flex flex-col justify-between shadow-sm ${
+              className={`h-40 sm:h-44 rounded-lg border p-3 flex flex-col justify-between ${
                 isDark
-                  ? 'bg-[#1B1A1E] border-[#2D2B33] text-[#F4F3EF]'
-                  : 'bg-[#FAF9F6] border-[#DCD8CE] text-[#141414]'
+                  ? 'bg-[#1C1B20] border-[#2D2B33] text-[#F4F3EF]'
+                  : 'bg-[#FAF9F5] border-[#DDD8CC] text-[#141414]'
               }`}
             >
-              <div className="flex justify-between items-center text-[7px] uppercase tracking-[0.2em] opacity-55">
-                <span>Art</span>
-                <span>01</span>
+              <span className="text-[8px] font-mono uppercase opacity-50">01 · Poster</span>
+              <div className="font-serif-editorial text-2xl leading-none">
+                Form <span className="italic">&amp;</span> Type
               </div>
-              <div className="my-auto flex items-center justify-center">
-                <div className="w-12 h-12 rounded-full border border-current/30 flex items-center justify-center">
-                  <div className="w-5 h-5 rounded-full bg-[#C86D51]" />
-                </div>
-              </div>
-              <div className="font-serif-editorial italic text-sm leading-none">Form &amp; Grain</div>
+              <div className="h-1.5 w-8 rounded-full bg-[#D97757]" />
             </div>
 
-            {/* Center Editorial Art Card */}
-            <div className="h-40 sm:h-48 rounded-lg border border-[#2C2C32] bg-[#16161A] text-[#F4F3EF] p-3.5 flex flex-col justify-between shadow-md -translate-y-1.5">
-              <div className="text-[7px] uppercase tracking-[0.22em] text-[#9A9994]">
-                Archive · 2026
+            <div className="h-40 sm:h-44 rounded-lg border border-[#2C2C32] bg-gradient-to-br from-[#1D1E24] to-[#111216] text-[#F4F3EF] p-3 flex flex-col justify-between">
+              <span className="text-[8px] font-mono uppercase opacity-50">02 · Study</span>
+              <div className="w-12 h-12 mx-auto rounded-full border border-white/30 flex items-center justify-center">
+                <div className="w-5 h-5 rounded-full bg-[#F4F3EF]" />
               </div>
-              <div className="space-y-1">
-                <div className="font-serif-editorial italic text-xl sm:text-2xl leading-none">
-                  Visual
-                </div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4A373]">
-                  Studies
-                </div>
-              </div>
-              <div className="text-[7px] uppercase tracking-widest opacity-55">
-                Poster · Type · Art
-              </div>
+              <span className="text-[8px] uppercase tracking-widest opacity-60">Visual Lab</span>
             </div>
 
-            {/* Poster Study 03 */}
             <div
-              className={`h-40 sm:h-48 rounded-lg border p-3 flex flex-col justify-between shadow-sm ${
+              className={`h-40 sm:h-44 rounded-lg border p-3 flex flex-col justify-between ${
                 isDark
-                  ? 'bg-[#1E2024] border-[#2F3238] text-[#F4F3EF]'
-                  : 'bg-[#E2E5E9] border-[#CDD2D9] text-[#15171A]'
+                  ? 'bg-[#1B1D1A] border-[#2C302A] text-[#E6EAE3]'
+                  : 'bg-[#E3E7DF] border-[#CBD2C4] text-[#1A2118]'
               }`}
             >
-              <div className="flex justify-between items-center text-[7px] uppercase tracking-[0.2em] opacity-55">
-                <span>Type</span>
-                <span>03</span>
+              <span className="text-[8px] font-mono uppercase opacity-50">03 · Art</span>
+              <div className="font-serif-editorial italic text-xl leading-tight">
+                Chromatic Balance
               </div>
-              <div className="space-y-1.5 my-auto">
-                <div className="h-1.5 w-full bg-current/80 rounded-full" />
-                <div className="h-1.5 w-3/4 bg-current/45 rounded-full" />
-                <div className="h-1.5 w-1/2 bg-current/25 rounded-full" />
-              </div>
-              <div className="text-[8px] uppercase tracking-[0.16em] opacity-70">Grid Series</div>
+              <span className="text-[8px] uppercase tracking-widest opacity-60">Archive</span>
             </div>
           </div>
         </div>
@@ -471,44 +490,11 @@ function FallbackPreview({ projectId, isDark, expanded = false }) {
 }
 
 /**
- * ProjectPreview
- * Shows cover.(png|jpg|webp) if present in /public/projects/<id>/,
- * otherwise displays the custom vector/UI preview.
- */
-function ProjectPreview({ project, isDark, expanded = false }) {
-  const [coverFailed, setCoverFailed] = useState(false);
-  const heightClass = expanded ? 'h-72 sm:h-[440px]' : 'h-64 sm:h-72';
-
-  useEffect(() => {
-    setCoverFailed(false);
-  }, [project.id]);
-
-  if (!project.coverImage || coverFailed) {
-    return <FallbackPreview projectId={project.id} isDark={isDark} expanded={expanded} />;
-  }
-
-  return (
-    <div
-      className={`relative w-full ${heightClass} overflow-hidden ${
-        isDark ? 'bg-[#141417]' : 'bg-[#EAE8E1]'
-      }`}
-    >
-      <SmartImage
-        basePath={project.coverImage}
-        alt={project.title}
-        onAllFailed={() => setCoverFailed(true)}
-        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-      />
-    </div>
-  );
-}
-
-/**
  * ProjectGallery
- * Renders pictures inside the project page from /public/projects/<id>/1, 2, 3, 4
+ * Renders any pictures placed in /public/projects/<project.id>/1..8
  * with click-to-zoom lightbox support.
  */
-function ProjectGallery({ project, isDark, theme, onZoomImage }) {
+function ProjectGallery({ project, theme, onZoomImage }) {
   const [loadedMap, setLoadedMap] = useState({});
   const [failedMap, setFailedMap] = useState({});
 
@@ -517,69 +503,60 @@ function ProjectGallery({ project, isDark, theme, onZoomImage }) {
     setFailedMap({});
   }, [project.id]);
 
-  const loadedCount = Object.keys(loadedMap).length;
-  const items = project.gallery || [];
+  const loadedEntries = Object.entries(loadedMap);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs uppercase tracking-[0.18em] font-semibold">Project Visuals</h3>
-        {loadedCount > 0 && (
-          <span className={`text-xs ${theme.muted}`}>
-            Click any image to inspect full screen
-          </span>
+        <h3 className="text-xs uppercase tracking-[0.18em] font-semibold">
+          Project Gallery &amp; Visuals
+        </h3>
+        {loadedEntries.length > 0 && (
+          <span className={`text-xs ${theme.muted}`}>Click any image to enlarge</span>
         )}
       </div>
 
-      {/* Gallery Grid */}
+      {/* Hidden/progressive loaders for each gallery slot */}
       <div
-        className={`grid gap-4 ${
-          loadedCount === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
-        }`}
+        className={
+          loadedEntries.length > 0
+            ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
+            : 'hidden'
+        }
       >
-        {items.map((basePath, idx) => {
+        {(project.gallery || []).map((basePath, idx) => {
           if (failedMap[basePath]) return null;
-          const resolvedSrc = loadedMap[basePath];
+          const resolvedUrl = loadedMap[basePath];
 
           return (
             <div
               key={basePath}
-              onClick={() => resolvedSrc && onZoomImage(resolvedSrc)}
-              role={resolvedSrc ? 'button' : undefined}
-              tabIndex={resolvedSrc ? 0 : undefined}
-              onKeyDown={(e) => {
-                if (resolvedSrc && (e.key === 'Enter' || e.key === ' ')) {
-                  e.preventDefault();
-                  onZoomImage(resolvedSrc);
-                }
-              }}
-              className={`group/img relative rounded-xl border overflow-hidden transition-all ${
-                resolvedSrc ? 'cursor-zoom-in' : 'hidden'
-              } ${theme.border} ${isDark ? 'bg-[#141417]' : 'bg-[#EFECE5]'}`}
+              onClick={() => resolvedUrl && onZoomImage(resolvedUrl)}
+              className={`group relative overflow-hidden rounded-xl border cursor-zoom-in ${
+                resolvedUrl ? 'block' : 'hidden'
+              } ${theme.border} ${theme.surfaceSubtle}`}
             >
               <SmartImage
                 basePath={basePath}
-                alt={`${project.title} — Visual ${idx + 1}`}
-                onLoadSuccess={(url) =>
-                  setLoadedMap((prev) => ({ ...prev, [basePath]: url }))
+                alt={`${project.title} visual ${idx + 1}`}
+                onLoaded={(src) =>
+                  setLoadedMap((prev) => ({ ...prev, [basePath]: src }))
                 }
                 onAllFailed={() =>
                   setFailedMap((prev) => ({ ...prev, [basePath]: true }))
                 }
-                className="w-full h-auto max-h-[460px] object-contain mx-auto transition-transform duration-300 group-hover/img:scale-[1.015]"
+                className="w-full h-64 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
-              {resolvedSrc && (
-                <div className="absolute bottom-3 right-3 p-2 rounded-full bg-black/65 text-white opacity-0 group-hover/img:opacity-100 transition-opacity">
-                  <ZoomIn className="w-4 h-4" />
-                </div>
-              )}
+              <div className="absolute bottom-3 right-3 p-2 rounded-full bg-black/65 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                <ZoomIn className="w-4 h-4" />
+              </div>
             </div>
           );
         })}
       </div>
 
-      {/* Helpful empty-state guide shown only until you drop images into public/projects/<id>/ */}
-      {loadedCount === 0 && (
+      {/* Helpful slot note shown when no gallery images have been dropped into /public/projects/ yet */}
+      {loadedEntries.length === 0 && (
         <div
           className={`rounded-xl border border-dashed p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${theme.border} ${theme.surfaceSubtle}`}
         >
@@ -587,17 +564,416 @@ function ProjectGallery({ project, isDark, theme, onZoomImage }) {
             <ImageIcon className={`w-5 h-5 ${theme.muted}`} />
           </div>
           <div className="space-y-1">
-            <div className="text-sm font-medium">Add Pictures to This Project Page</div>
+            <div className="text-sm font-medium">Project Gallery Ready for Your Visuals</div>
             <p className={`text-xs leading-relaxed ${theme.muted}`}>
-              In VS Code, create <code className="font-mono">public/projects/{project.id}/</code>{' '}
-              and drop images named <code className="font-mono">1.png</code>,{' '}
-              <code className="font-mono">2.png</code>, <code className="font-mono">3.png</code>, and
-              onward (also works with <code className="font-mono">.jpg</code> or{' '}
-              <code className="font-mono">.webp</code>).
+              Drop your images into{' '}
+              <code className="font-mono">/public/projects/{project.id}/</code> named{' '}
+              <code className="font-mono">1.png</code>, <code className="font-mono">2.png</code>,{' '}
+              <code className="font-mono">3.png</code>, or <code className="font-mono">4.png</code>{' '}
+              (supports PNG, JPG, and WebP) to display them automatically here.
             </p>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * useInView Hook
+ * Triggers smooth scroll-reveal animations once an element enters the viewport.
+ */
+function useInView(options = { threshold: 0.15 }) {
+  const ref = useRef(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setIsVisible(true);
+        observer.unobserve(node);
+      }
+    }, options);
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [options.threshold]);
+
+  return [ref, isVisible];
+}
+
+/**
+ * Reveal Wrapper
+ * Staggered cubic-bezier entrance animation for sections, headings, and rows.
+ */
+function Reveal({ children, delay = 0, className = '', y = 24 }) {
+  const [ref, isVisible] = useInView({ threshold: 0.12 });
+
+  return (
+    <div
+      ref={ref}
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? 'translate3d(0, 0, 0)' : `translate3d(0, ${y}px, 0)`,
+        transition: `opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
+      }}
+      className={className}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * FlipRoleCard Component
+ * Tactile spiral-bound flip-board role badge (UI Designer / Brand Designer / Graphic Designer)
+ * inspired by mechanical split-flap & notebook card transitions.
+ */
+const HERO_ROLES = ['UI Designer', 'Brand Designer', 'Graphic Designer', 'Visual Artist'];
+
+function FlipRoleCard({ isDark, theme }) {
+  const [roleIndex, setRoleIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setRoleIndex((prev) => (prev + 1) % HERO_ROLES.length);
+    }, 2600);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="pt-2">
+      <button
+        type="button"
+        onClick={() => setRoleIndex((prev) => (prev + 1) % HERO_ROLES.length)}
+        title="Click to flip role"
+        className="group relative inline-block text-left focus:outline-none"
+      >
+        {/* Top Spiral Binding Rings */}
+        <div
+          aria-hidden="true"
+          className="flex items-center justify-between px-4 -mb-2 relative z-10 pointer-events-none"
+        >
+          {Array.from({ length: 11 }).map((_, idx) => (
+            <span
+              key={idx}
+              className={`w-1.5 h-3.5 rounded-full border transition-transform duration-300 group-hover:-translate-y-0.5 ${
+                isDark
+                  ? 'bg-[#0C0C0E] border-[#52525B]'
+                  : 'bg-[#F8F7F4] border-[#A1A1AA]'
+              }`}
+            />
+          ))}
+        </div>
+
+        {/* Flipping Role Card Body */}
+        <div
+          className={`relative overflow-hidden rounded-2xl border px-6 py-4 sm:px-8 sm:py-5 shadow-sm transition-all duration-300 group-hover:shadow-md ${theme.border} ${theme.surface}`}
+        >
+          <div
+            key={roleIndex}
+            className="animate-flip-role text-2xl sm:text-4xl font-medium tracking-tight whitespace-nowrap"
+          >
+            {HERO_ROLES[roleIndex]}
+          </div>
+        </div>
+      </button>
+    </div>
+  );
+}
+
+/**
+ * AnimatedProjectCard
+ * Combines a 3D hinged double-door reveal on scroll with subtle magnetic tilt on hover.
+ */
+function AnimatedProjectCard({ project, index, isDark, theme, onSelect }) {
+  const [cardRef, isVisible] = useInView({ threshold: 0.2 });
+  const [doorsOpen, setDoorsOpen] = useState(false);
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, hovered: false });
+
+  useEffect(() => {
+    if (!isVisible) return;
+    const timer = setTimeout(() => {
+      setDoorsOpen(true);
+    }, 180 + index * 130);
+    return () => clearTimeout(timer);
+  }, [isVisible, index]);
+
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rotateX: (0.5 - y) * 5,
+      rotateY: (x - 0.5) * 5,
+      glareX: x * 100,
+      glareY: y * 100,
+      hovered: true,
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, hovered: false });
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 32px, 0)',
+        transition: `opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) ${index * 100}ms, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) ${index * 100}ms`,
+        perspective: '1200px',
+      }}
+    >
+      <article
+        onClick={() => onSelect(project)}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect(project);
+          }
+        }}
+        style={{
+          transform: tilt.hovered
+            ? `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg) translateY(-4px)`
+            : 'rotateX(0deg) rotateY(0deg) translateY(0px)',
+          transition: tilt.hovered
+            ? 'transform 0.15s ease-out, border-color 0.3s ease, box-shadow 0.3s ease'
+            : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease',
+        }}
+        className={`relative group cursor-pointer rounded-2xl border overflow-hidden flex flex-col h-full ${theme.border} ${theme.surface} hover:border-current/30 hover:shadow-xl`}
+      >
+        {/* Subtle Interactive Cursor Glare */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+          style={{
+            opacity: tilt.hovered ? 1 : 0,
+            background: `radial-gradient(circle 280px at ${tilt.glareX}% ${tilt.glareY}%, ${
+              isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.55)'
+            }, transparent 75%)`,
+          }}
+        />
+
+        {/* Visual Mockup / Cover Container with 3D Hinged Door Reveal */}
+        <div className={`relative border-b overflow-hidden ${theme.border}`} style={{ perspective: '1100px' }}>
+          <ProjectPreview project={project} isDark={isDark} />
+
+          {/* Left & Right 3D Architectural Doors */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 flex"
+            style={{ transformStyle: 'preserve-3d' }}
+          >
+            {/* Left Door Panel */}
+            <div
+              style={{
+                transformOrigin: 'left center',
+                transform: doorsOpen ? 'rotateY(-92deg)' : 'rotateY(0deg)',
+                opacity: doorsOpen ? 0 : 1,
+                transition:
+                  'transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease 0.25s',
+              }}
+              className={`w-1/2 h-full border-r flex items-center justify-end pr-3 ${
+                isDark
+                  ? 'bg-gradient-to-r from-[#141418] to-[#1C1C22] border-[#2E2E36]'
+                  : 'bg-gradient-to-r from-[#EAE7DF] to-[#F3F1EB] border-[#D8D4C8]'
+              }`}
+            >
+              <span
+                className={`w-1 h-7 rounded-full ${
+                  isDark ? 'bg-[#52525B]' : 'bg-[#A8A29E]'
+                }`}
+              />
+            </div>
+
+            {/* Right Door Panel */}
+            <div
+              style={{
+                transformOrigin: 'right center',
+                transform: doorsOpen ? 'rotateY(92deg)' : 'rotateY(0deg)',
+                opacity: doorsOpen ? 0 : 1,
+                transition:
+                  'transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease 0.25s',
+              }}
+              className={`w-1/2 h-full border-l flex items-center justify-start pl-3 ${
+                isDark
+                  ? 'bg-gradient-to-l from-[#141418] to-[#1C1C22] border-[#2E2E36]'
+                  : 'bg-gradient-to-l from-[#EAE7DF] to-[#F3F1EB] border-[#D8D4C8]'
+              }`}
+            >
+              <span
+                className={`w-1 h-7 rounded-full ${
+                  isDark ? 'bg-[#52525B]' : 'bg-[#A8A29E]'
+                }`}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Card Details */}
+        <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`text-xs font-mono ${theme.muted}`}>{project.number}</span>
+              {project.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${theme.border} ${theme.muted}`}
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex items-start justify-between gap-4">
+              <h3 className="text-xl sm:text-2xl font-medium tracking-tight group-hover:opacity-80 transition-opacity">
+                {project.title}
+              </h3>
+              <ArrowUpRight
+                className={`w-5 h-5 shrink-0 mt-1 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 ${theme.muted}`}
+              />
+            </div>
+
+            <p className={`text-sm sm:text-[15px] leading-relaxed ${theme.muted}`}>
+              {project.summary}
+            </p>
+          </div>
+        </div>
+      </article>
+    </div>
+  );
+}
+
+/**
+ * ExperienceTimeline
+ * Scroll-driven odometer year counter (2026 -> 2025 -> 2024) paired with Sarvesh's
+ * Experience & Education rows.
+ */
+function ExperienceTimeline({ theme }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rowRefs = useRef([]);
+
+  const uniqueYears = ['2026', '2025', '2024'];
+  const activeYear = EXPERIENCE[activeIndex]?.year || '2026';
+  const yearSlotIndex = Math.max(0, uniqueYears.indexOf(activeYear));
+
+  useEffect(() => {
+    let ticking = false;
+    const updateActiveRow = () => {
+      const viewportTrigger = window.innerHeight * 0.55;
+      let closestIdx = 0;
+      let minDistance = Infinity;
+
+      rowRefs.current.forEach((el, idx) => {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const rowCenter = rect.top + rect.height / 2;
+        const distance = Math.abs(rowCenter - viewportTrigger);
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestIdx = idx;
+        }
+      });
+
+      setActiveIndex(closestIdx);
+      ticking = false;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(updateActiveRow);
+        ticking = true;
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    updateActiveRow();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <div id="experience" className={`border-t pt-12 space-y-8 ${theme.border}`}>
+      <Reveal className="space-y-2">
+        <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>Background</p>
+        <h2 className="text-3xl sm:text-4xl font-light tracking-tight">
+          Experience &amp;{' '}
+          <span className="font-serif-editorial italic text-[1.08em]">Education</span>
+        </h2>
+      </Reveal>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        {/* Sticky Rolling Year Odometer */}
+        <div className="lg:col-span-4 lg:sticky lg:top-28 flex items-center justify-between lg:block">
+          <div className="h-16 sm:h-24 overflow-hidden select-none">
+            <div
+              style={{
+                transform: `translate3d(0, -${yearSlotIndex * (100 / uniqueYears.length)}%, 0)`,
+                transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              {uniqueYears.map((yr) => (
+                <div
+                  key={yr}
+                  className="h-16 sm:h-24 flex items-center text-5xl sm:text-7xl font-light tracking-tighter font-mono"
+                >
+                  {yr}
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className={`text-xs uppercase tracking-[0.18em] mt-1 ${theme.muted}`}>
+            Timeline · 2020 — 2026
+          </p>
+        </div>
+
+        {/* Experience & Education Rows */}
+        <div className={`lg:col-span-8 divide-y border-t border-b ${theme.border}`}>
+          {EXPERIENCE.map((item, idx) => {
+            const isRowActive = idx === activeIndex;
+            return (
+              <div
+                key={`${item.role}-${item.period}`}
+                ref={(el) => {
+                  rowRefs.current[idx] = el;
+                }}
+                onMouseEnter={() => setActiveIndex(idx)}
+                className={`py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all duration-300 ${
+                  theme.border
+                } ${isRowActive ? 'opacity-100 translate-x-1' : 'opacity-65 hover:opacity-100'}`}
+              >
+                <div className="space-y-0.5 flex items-start gap-3">
+                  <span
+                    className={`mt-2 w-1.5 h-1.5 rounded-full shrink-0 transition-transform duration-300 ${
+                      isRowActive ? 'bg-emerald-500 scale-125' : 'bg-current opacity-25'
+                    }`}
+                  />
+                  <div>
+                    <div className="text-base font-medium tracking-tight">{item.role}</div>
+                    <div className={`text-sm ${theme.muted}`}>{item.org}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 sm:text-right pl-4 sm:pl-0">
+                  <span
+                    className={`text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${theme.border} ${theme.muted}`}
+                  >
+                    {item.type}
+                  </span>
+                  <span className={`text-sm font-mono ${theme.muted}`}>{item.period}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
@@ -609,6 +985,7 @@ export default function App() {
   const [lightboxImage, setLightboxImage] = useState(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   // Filter projects based on active pill
   const filteredProjects =
@@ -616,16 +993,29 @@ export default function App() {
       ? PROJECTS
       : PROJECTS.filter((project) => project.tags.includes(activeFilter));
 
-  // Close lightbox or modal on Escape key & lock body scroll when open
+  // Track subtle top reading progress hairline
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0) {
+        setScrollProgress(Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)));
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Close lightbox/modal on Escape key & lock body scroll when modal is open
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (lightboxImage) {
           setLightboxImage(null);
-        } else {
-          setSelectedProject(null);
-          setMobileMenuOpen(false);
+          return;
         }
+        setSelectedProject(null);
+        setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -682,7 +1072,7 @@ export default function App() {
     <div
       className={`min-h-screen transition-colors duration-300 font-sans-ui antialiased selection:bg-[#121212] selection:text-[#F8F7F4] ${theme.bg} ${theme.text}`}
     >
-      {/* Google Fonts & Editorial Typography Styles */}
+      {/* Google Fonts & Kinetic Animation Keyframes */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700&display=swap');
         html {
@@ -694,12 +1084,82 @@ export default function App() {
         .font-serif-editorial {
           font-family: 'Instrument Serif', Georgia, serif;
         }
+        @keyframes heroRise {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 24px, 0);
+            filter: blur(5px);
+          }
+          100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+            filter: blur(0);
+          }
+        }
+        @keyframes flipRole {
+          0% {
+            opacity: 0;
+            transform: perspective(650px) rotateX(-78deg) translateY(-6px);
+          }
+          65% {
+            opacity: 1;
+            transform: perspective(650px) rotateX(8deg) translateY(0);
+          }
+          100% {
+            opacity: 1;
+            transform: perspective(650px) rotateX(0deg) translateY(0);
+          }
+        }
+        @keyframes modalFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes modalSheetUp {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 28px, 0) scale(0.975);
+          }
+          100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+          }
+        }
+        .animate-hero-1 {
+          animation: heroRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+        }
+        .animate-hero-2 {
+          animation: heroRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+        }
+        .animate-hero-3 {
+          animation: heroRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+        }
+        .animate-hero-4 {
+          animation: heroRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+        }
+        .animate-flip-role {
+          transform-origin: top center;
+          animation: flipRole 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .animate-modal-backdrop {
+          animation: modalFadeIn 0.25s ease-out both;
+        }
+        .animate-modal-sheet {
+          animation: modalSheetUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
       `}</style>
 
       {/* 1. STICKY MINIMAL NAVBAR */}
       <header
         className={`sticky top-0 z-40 backdrop-blur-md border-b transition-colors duration-300 ${theme.navBg} ${theme.border}`}
       >
+        {/* Subtle Scroll Progress Hairline */}
+        <div
+          aria-hidden="true"
+          style={{ width: `${scrollProgress}%` }}
+          className={`absolute bottom-0 left-0 h-[1.5px] transition-[width] duration-150 ease-out ${
+            isDark ? 'bg-[#F4F3EF]/70' : 'bg-[#121212]/70'
+          }`}
+        />
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <a
             href="#"
@@ -736,7 +1196,7 @@ export default function App() {
               href="/Sarvesh-Mahato-UI-Designer-Resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium tracking-wide transition-colors ${theme.btnPrimary}`}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium tracking-wide transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnPrimary}`}
             >
               <span>Resume</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -815,13 +1275,13 @@ export default function App() {
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-20 pb-20 sm:pt-28 sm:pb-28">
           <div className="max-w-4xl space-y-8">
             <div
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-medium tracking-[0.16em] uppercase ${theme.border} ${theme.surfaceSubtle} ${theme.muted}`}
+              className={`animate-hero-1 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-medium tracking-[0.16em] uppercase ${theme.border} ${theme.surfaceSubtle} ${theme.muted}`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>UI Designer — Brand &amp; Graphic Design · Bengaluru, India</span>
             </div>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-[64px] font-light tracking-[-0.03em] leading-[1.08]">
+            <h1 className="animate-hero-2 text-4xl sm:text-6xl lg:text-[64px] font-light tracking-[-0.03em] leading-[1.08]">
               Crafting{' '}
               <span className="font-serif-editorial italic font-normal text-[1.08em]">
                 clear interfaces
@@ -832,7 +1292,14 @@ export default function App() {
               </span>
             </h1>
 
-            <p className={`text-base sm:text-xl leading-relaxed max-w-2xl font-light ${theme.muted}`}>
+            {/* Signature Spiral-Bound Flip Role Card */}
+            <div className="animate-hero-3">
+              <FlipRoleCard isDark={isDark} theme={theme} />
+            </div>
+
+            <p
+              className={`animate-hero-4 text-base sm:text-xl leading-relaxed max-w-2xl font-light ${theme.muted}`}
+            >
               UI Designer bridging brand identity, graphic and print production, and clean digital
               interfaces built for clarity.
             </p>
@@ -843,7 +1310,7 @@ export default function App() {
         <section id="work" className={`border-t py-20 sm:py-28 ${theme.border}`}>
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
             {/* Section Header + Filters */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
+            <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
               <div className="space-y-2">
                 <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
                   Curated Portfolio
@@ -863,9 +1330,9 @@ export default function App() {
                       key={filter}
                       type="button"
                       onClick={() => setActiveFilter(filter)}
-                      className={`px-4 py-2 rounded-full text-xs font-medium transition-all border ${
+                      className={`px-4 py-2 rounded-full text-xs font-medium transition-all duration-200 border hover:-translate-y-0.5 active:scale-95 ${
                         isActive
-                          ? `${theme.btnPrimary} border-transparent`
+                          ? `${theme.btnPrimary} border-transparent shadow-sm`
                           : `${theme.border} ${theme.muted} hover:text-current`
                       }`}
                     >
@@ -874,61 +1341,19 @@ export default function App() {
                   );
                 })}
               </div>
-            </div>
+            </Reveal>
 
-            {/* 2-Column Editorial Grid */}
+            {/* 2-Column Editorial Grid with 3D Door Reveal & Tilt Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-              {filteredProjects.map((project) => (
-                <article
-                  key={project.id}
-                  onClick={() => setSelectedProject(project)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedProject(project);
-                    }
-                  }}
-                  className={`group cursor-pointer rounded-2xl border overflow-hidden transition-all duration-300 flex flex-col ${theme.border} ${theme.surface} hover:border-current/30`}
-                >
-                  {/* Visual Mockup / Cover Container */}
-                  <div className={`border-b ${theme.border}`}>
-                    <ProjectPreview project={project} isDark={isDark} />
-                  </div>
-
-                  {/* Card Details */}
-                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-4">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`text-xs font-mono ${theme.muted}`}>
-                          {project.number}
-                        </span>
-                        {project.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className={`text-[11px] px-2.5 py-0.5 rounded-full border ${theme.border} ${theme.muted}`}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="flex items-start justify-between gap-4">
-                        <h3 className="text-xl sm:text-2xl font-medium tracking-tight group-hover:opacity-80 transition-opacity">
-                          {project.title}
-                        </h3>
-                        <ArrowUpRight
-                          className={`w-5 h-5 shrink-0 mt-1 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${theme.muted}`}
-                        />
-                      </div>
-
-                      <p className={`text-sm sm:text-[15px] leading-relaxed ${theme.muted}`}>
-                        {project.summary}
-                      </p>
-                    </div>
-                  </div>
-                </article>
+              {filteredProjects.map((project, idx) => (
+                <AnimatedProjectCard
+                  key={`${activeFilter}-${project.id}`}
+                  project={project}
+                  index={idx}
+                  isDark={isDark}
+                  theme={theme}
+                  onSelect={setSelectedProject}
+                />
               ))}
             </div>
           </div>
@@ -939,7 +1364,7 @@ export default function App() {
           <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-20">
             {/* Capabilities 3-Column Grid */}
             <div className="space-y-10">
-              <div className="space-y-2">
+              <Reveal className="space-y-2">
                 <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
                   Capabilities
                 </p>
@@ -949,24 +1374,25 @@ export default function App() {
                     screens &amp; physical spaces.
                   </span>
                 </h2>
-              </div>
+              </Reveal>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {CAPABILITIES.map((cap) => (
-                  <div
-                    key={cap.number}
-                    className={`rounded-2xl border p-6 sm:p-7 space-y-4 ${theme.border} ${theme.surface}`}
-                  >
-                    <span className={`text-xs font-mono ${theme.muted}`}>{cap.number}</span>
-                    <h3 className="text-lg font-medium tracking-tight">{cap.title}</h3>
-                    <p className={`text-sm leading-relaxed ${theme.muted}`}>{cap.description}</p>
-                  </div>
+                {CAPABILITIES.map((cap, idx) => (
+                  <Reveal key={cap.number} delay={idx * 90}>
+                    <div
+                      className={`h-full rounded-2xl border p-6 sm:p-7 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${theme.border} ${theme.surface}`}
+                    >
+                      <span className={`text-xs font-mono ${theme.muted}`}>{cap.number}</span>
+                      <h3 className="text-lg font-medium tracking-tight">{cap.title}</h3>
+                      <p className={`text-sm leading-relaxed ${theme.muted}`}>{cap.description}</p>
+                    </div>
+                  </Reveal>
                 ))}
               </div>
             </div>
 
             {/* Toolkit Row */}
-            <div className={`border-t pt-12 space-y-8 ${theme.border}`}>
+            <Reveal className={`border-t pt-12 space-y-8 ${theme.border}`}>
               <div className="space-y-4">
                 <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
                   Design Toolkit
@@ -975,7 +1401,7 @@ export default function App() {
                   {DESIGN_TOOLKIT.map((tool) => (
                     <span
                       key={tool}
-                      className={`px-4 py-2 rounded-full border text-sm font-medium ${theme.border} ${theme.surface}`}
+                      className={`px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.surface}`}
                     >
                       {tool}
                     </span>
@@ -991,49 +1417,17 @@ export default function App() {
                   {CODE_TOOLKIT.map((tool) => (
                     <span
                       key={tool}
-                      className={`px-4 py-2 rounded-full border text-sm font-medium ${theme.border} ${theme.surfaceSubtle} ${theme.muted}`}
+                      className={`px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 ${theme.border} ${theme.surfaceSubtle} ${theme.muted}`}
                     >
                       {tool}
                     </span>
                   ))}
                 </div>
               </div>
-            </div>
+            </Reveal>
 
-            {/* Experience & Education List */}
-            <div id="experience" className={`border-t pt-12 space-y-8 ${theme.border}`}>
-              <div className="space-y-2">
-                <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
-                  Background
-                </p>
-                <h2 className="text-3xl sm:text-4xl font-light tracking-tight">
-                  Experience &amp;{' '}
-                  <span className="font-serif-editorial italic text-[1.08em]">Education</span>
-                </h2>
-              </div>
-
-              <div className={`divide-y border-t border-b ${theme.border}`}>
-                {EXPERIENCE.map((item) => (
-                  <div
-                    key={`${item.role}-${item.period}`}
-                    className={`py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${theme.border}`}
-                  >
-                    <div className="space-y-0.5">
-                      <div className="text-base font-medium tracking-tight">{item.role}</div>
-                      <div className={`text-sm ${theme.muted}`}>{item.org}</div>
-                    </div>
-                    <div className="flex items-center gap-3 sm:text-right">
-                      <span
-                        className={`text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${theme.border} ${theme.muted}`}
-                      >
-                        {item.type}
-                      </span>
-                      <span className={`text-sm font-mono ${theme.muted}`}>{item.period}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {/* Scroll-Synced Experience & Education Timeline */}
+            <ExperienceTimeline theme={theme} />
           </div>
         </section>
       </main>
@@ -1041,7 +1435,7 @@ export default function App() {
       {/* 6. CONTACT FOOTER */}
       <footer id="contact" className={`border-t py-20 sm:py-28 ${theme.border}`}>
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="max-w-3xl space-y-8">
+          <Reveal className="max-w-3xl space-y-8">
             <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>Get in Touch</p>
             <h2 className="text-4xl sm:text-6xl font-light tracking-tight leading-[1.08]">
               Let&apos;s build something{' '}
@@ -1054,7 +1448,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className={`inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-sm font-medium transition-colors ${theme.btnPrimary}`}
+                className={`inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnPrimary}`}
               >
                 {copiedEmail ? (
                   <>
@@ -1072,7 +1466,7 @@ export default function App() {
 
             <div className="flex flex-wrap items-center gap-6 pt-4 text-sm">
               <a
-                href="https://www.linkedin.com/in/sarveshmahato/"
+                href="https://www.linkedin.com/in/sarveshkrmahato"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`inline-flex items-center gap-1 hover:opacity-70 transition-opacity ${theme.muted}`}
@@ -1099,7 +1493,7 @@ export default function App() {
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
             </div>
-          </div>
+          </Reveal>
 
           <div
             className={`mt-20 pt-8 border-t flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs ${theme.border} ${theme.muted}`}
@@ -1113,7 +1507,7 @@ export default function App() {
       {/* 4. INTERACTIVE CASE STUDY MODAL (PROJECT PAGE) */}
       {selectedProject && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
+          className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
           onClick={() => setSelectedProject(null)}
           role="dialog"
           aria-modal="true"
@@ -1121,7 +1515,7 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${theme.bg} ${theme.border} ${theme.text}`}
+            className={`animate-modal-sheet relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${theme.bg} ${theme.border} ${theme.text}`}
           >
             {/* Modal Sticky Top Bar */}
             <div
@@ -1231,7 +1625,6 @@ export default function App() {
               {/* Project Pictures Gallery */}
               <ProjectGallery
                 project={selectedProject}
-                isDark={isDark}
                 theme={theme}
                 onZoomImage={(url) => setLightboxImage(url)}
               />
