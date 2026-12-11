@@ -198,12 +198,12 @@ const EXPERIENCE = [
   },
 ];
 
-const IMAGE_EXTENSIONS = ['.webp', '.png', '.jpg', '.jpeg'];
+const IMAGE_EXTENSIONS = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG', '.JPG', '.JPEG'];
 
 /**
  * SmartImage
- * Automatically probes .webp, .png, .jpg, and .jpeg for a given base path
- * so user-uploaded assets load without requiring code edits.
+ * Eagerly probes lowercase & uppercase image extensions for a given base path
+ * so user-uploaded assets load immediately without requiring code edits.
  */
 function SmartImage({ basePath, alt, className = '', onLoaded, onAllFailed }) {
   const [extIndex, setExtIndex] = useState(0);
@@ -233,9 +233,12 @@ function SmartImage({ basePath, alt, className = '', onLoaded, onAllFailed }) {
     <img
       src={currentSrc}
       alt={alt}
-      loading="lazy"
-      onLoad={() => {
-        if (onLoaded) onLoaded(currentSrc);
+      onLoad={(e) => {
+        if (e.currentTarget.naturalWidth > 0) {
+          if (onLoaded) onLoaded(currentSrc);
+        } else {
+          handleError();
+        }
       }}
       onError={handleError}
       className={className}
@@ -245,30 +248,43 @@ function SmartImage({ basePath, alt, className = '', onLoaded, onAllFailed }) {
 
 /**
  * ProjectPreview
- * Displays the uploaded cover image if present in /public/projects/<id>/cover.*,
- * and falls back seamlessly to a gallery-grade bespoke mockup preview.
+ * Displays cover.* (or falls back to 1.*) from /public/projects/<id>/ in the Work section,
+ * and uses the bespoke mockup preview only when no image file is found.
  */
 function ProjectPreview({ project, isDark, expanded = false }) {
+  const candidates = [project.coverImage, ...(project.gallery || []).slice(0, 1)].filter(Boolean);
+  const [candidateIdx, setCandidateIdx] = useState(0);
   const [coverLoaded, setCoverLoaded] = useState(false);
-  const [coverMissing, setCoverMissing] = useState(false);
+  const [allMissing, setAllMissing] = useState(false);
 
   useEffect(() => {
+    setCandidateIdx(0);
     setCoverLoaded(false);
-    setCoverMissing(false);
+    setAllMissing(false);
   }, [project.id]);
 
   const heightClass = expanded ? 'h-72 sm:h-96' : 'h-64 sm:h-72';
+  const activeBasePath = candidates[candidateIdx];
 
-  if (!coverMissing) {
+  const handleCandidateFailed = () => {
+    if (candidateIdx < candidates.length - 1) {
+      setCandidateIdx((prev) => prev + 1);
+    } else {
+      setAllMissing(true);
+    }
+  };
+
+  if (!allMissing && activeBasePath) {
     return (
       <div className={`relative w-full ${heightClass} overflow-hidden`}>
         <SmartImage
-          basePath={project.coverImage}
-          alt={`${project.title} cover`}
+          key={activeBasePath}
+          basePath={activeBasePath}
+          alt={`${project.title} preview`}
           onLoaded={() => setCoverLoaded(true)}
-          onAllFailed={() => setCoverMissing(true)}
+          onAllFailed={handleCandidateFailed}
           className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
-            coverLoaded ? 'opacity-100' : 'opacity-0 absolute inset-0'
+            coverLoaded ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
           }`}
         />
         {!coverLoaded && <FallbackMockup projectId={project.id} isDark={isDark} expanded={expanded} />}
@@ -503,7 +519,9 @@ function ProjectGallery({ project, theme, onZoomImage }) {
     setFailedMap({});
   }, [project.id]);
 
-  const loadedEntries = Object.entries(loadedMap);
+  const orderedLoaded = (project.gallery || [])
+    .map((basePath) => ({ basePath, url: loadedMap[basePath] }))
+    .filter((item) => Boolean(item.url));
 
   return (
     <div className="space-y-4">
@@ -511,52 +529,55 @@ function ProjectGallery({ project, theme, onZoomImage }) {
         <h3 className="text-xs uppercase tracking-[0.18em] font-semibold">
           Project Gallery &amp; Visuals
         </h3>
-        {loadedEntries.length > 0 && (
+        {orderedLoaded.length > 0 && (
           <span className={`text-xs ${theme.muted}`}>Click any image to enlarge</span>
         )}
       </div>
 
-      {/* Hidden/progressive loaders for each gallery slot */}
-      <div
-        className={
-          loadedEntries.length > 0
-            ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
-            : 'hidden'
-        }
-      >
+      {/* Eager background image probers (not display:none so browsers always load them) */}
+      <div aria-hidden="true" className="w-0 h-0 overflow-hidden opacity-0 pointer-events-none absolute">
         {(project.gallery || []).map((basePath, idx) => {
-          if (failedMap[basePath]) return null;
-          const resolvedUrl = loadedMap[basePath];
-
+          if (failedMap[basePath] || loadedMap[basePath]) return null;
           return (
+            <SmartImage
+              key={basePath}
+              basePath={basePath}
+              alt={`${project.title} probe ${idx + 1}`}
+              onLoaded={(src) =>
+                setLoadedMap((prev) => ({ ...prev, [basePath]: src }))
+              }
+              onAllFailed={() =>
+                setFailedMap((prev) => ({ ...prev, [basePath]: true }))
+              }
+            />
+          );
+        })}
+      </div>
+
+      {/* Visible Gallery Grid */}
+      {orderedLoaded.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {orderedLoaded.map(({ basePath, url }, idx) => (
             <div
               key={basePath}
-              onClick={() => resolvedUrl && onZoomImage(resolvedUrl)}
-              className={`group relative overflow-hidden rounded-xl border cursor-zoom-in ${
-                resolvedUrl ? 'block' : 'hidden'
-              } ${theme.border} ${theme.surfaceSubtle}`}
+              onClick={() => onZoomImage(url)}
+              className={`group relative overflow-hidden rounded-xl border cursor-zoom-in ${theme.border} ${theme.surfaceSubtle}`}
             >
-              <SmartImage
-                basePath={basePath}
+              <img
+                src={url}
                 alt={`${project.title} visual ${idx + 1}`}
-                onLoaded={(src) =>
-                  setLoadedMap((prev) => ({ ...prev, [basePath]: src }))
-                }
-                onAllFailed={() =>
-                  setFailedMap((prev) => ({ ...prev, [basePath]: true }))
-                }
                 className="w-full h-64 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
               <div className="absolute bottom-3 right-3 p-2 rounded-full bg-black/65 text-white opacity-0 group-hover:opacity-100 transition-opacity">
                 <ZoomIn className="w-4 h-4" />
               </div>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Helpful slot note shown when no gallery images have been dropped into /public/projects/ yet */}
-      {loadedEntries.length === 0 && (
+      {orderedLoaded.length === 0 && (
         <div
           className={`rounded-xl border border-dashed p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${theme.border} ${theme.surfaceSubtle}`}
         >
