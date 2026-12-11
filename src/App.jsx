@@ -80,6 +80,7 @@ const PROJECTS = [
     number: '03',
     title: 'Vision Forge — AI Creative Studio',
     tags: ['UI Design'],
+    liveUrl: 'https://vision-forge-mu.vercel.app/',
     gallery: [
       '/projects/vision-forge/1',
       '/projects/vision-forge/2',
@@ -830,6 +831,21 @@ function AnimatedProjectCard({ project, index, isDark, theme, onSelect }) {
               {project.summary}
             </p>
           </div>
+
+          {project.liveUrl && (
+            <div className="pt-2">
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className={`relative z-30 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnBlack}`}
+              >
+                <span>Live Preview</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          )}
         </div>
       </article>
     </div>
@@ -1582,23 +1598,37 @@ export default function App() {
 
             {/* Modal Content */}
             <div className="p-6 sm:p-10 space-y-10">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {selectedProject.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className={`text-[11px] px-2.5 py-0.5 rounded-full border ${theme.border} ${theme.muted}`}
-                    >
-                      {tag}
-                    </span>
-                  ))}
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedProject.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`text-[11px] px-2.5 py-0.5 rounded-full border ${theme.border} ${theme.muted}`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <h2
+                    id="modal-project-title"
+                    className="text-2xl sm:text-4xl font-light tracking-tight"
+                  >
+                    {selectedProject.title}
+                  </h2>
                 </div>
-                <h2
-                  id="modal-project-title"
-                  className="text-2xl sm:text-4xl font-light tracking-tight"
-                >
-                  {selectedProject.title}
-                </h2>
+
+                {selectedProject.liveUrl && (
+                  <a
+                    href={selectedProject.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-medium shrink-0 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnBlack}`}
+                  >
+                    <span>Live Preview</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
 
               {/* Metadata Grid */}
