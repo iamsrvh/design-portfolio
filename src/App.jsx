@@ -583,7 +583,7 @@ function ProjectGallery({ project, theme, onZoomImage }) {
  * useInView Hook
  * Triggers smooth scroll-reveal animations once an element enters the viewport.
  */
-function useInView(options = { threshold: 0.15 }) {
+function useInView(options = { threshold: 0.06 }) {
   const ref = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
 
@@ -610,7 +610,7 @@ function useInView(options = { threshold: 0.15 }) {
  * Staggered cubic-bezier entrance animation for sections, headings, and rows.
  */
 function Reveal({ children, delay = 0, className = '', y = 24 }) {
-  const [ref, isVisible] = useInView({ threshold: 0.12 });
+  const [ref, isVisible] = useInView({ threshold: 0.06 });
 
   return (
     <div
@@ -660,19 +660,35 @@ function FlipRoleCard({ isDark, theme }) {
           {Array.from({ length: 11 }).map((_, idx) => (
             <span
               key={idx}
-              className={`w-1.5 h-3.5 rounded-full border transition-transform duration-300 group-hover:-translate-y-0.5 ${
+              className={`w-1.5 h-3.5 rounded-full border-[1.5px] transition-transform duration-300 group-hover:-translate-y-0.5 ${
                 isDark
-                  ? 'bg-[#0C0C0E] border-[#52525B]'
-                  : 'bg-[#F8F7F4] border-[#A1A1AA]'
+                  ? 'bg-[#0F0E0D] border-[#F3EFE6]'
+                  : 'bg-[#F7F4EE] border-[#161513]'
               }`}
             />
           ))}
         </div>
 
-        {/* Flipping Role Card Body */}
+        {/* Flipping Role Card Body with Black Outer Frame */}
         <div
-          className={`relative overflow-hidden rounded-2xl border px-6 py-4 sm:px-8 sm:py-5 shadow-sm transition-all duration-300 group-hover:shadow-md ${theme.border} ${theme.surface}`}
+          className={`relative overflow-hidden rounded-2xl border-2 px-6 py-4 sm:px-8 sm:py-5 shadow-sm transition-all duration-300 group-hover:shadow-md ${
+            isDark
+              ? 'border-[#3A3631] bg-[#171614]'
+              : 'border-[#161513] bg-[#FDFBF7]'
+          }`}
         >
+          <div
+            aria-hidden="true"
+            className={`absolute inset-x-0 top-0 h-1.5 ${
+              isDark ? 'bg-[#2B2824]' : 'bg-[#161513]'
+            }`}
+          />
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className={`inline-block w-1.5 h-1.5 ${theme.accentBg}`} />
+            <span className={`text-[10px] font-mono uppercase tracking-[0.22em] ${theme.accentText}`}>
+              UI · Brand · Print
+            </span>
+          </div>
           <div
             key={roleIndex}
             className="animate-flip-role text-2xl sm:text-4xl font-medium tracking-tight whitespace-nowrap"
@@ -784,13 +800,13 @@ function AnimatedProjectCard({ project, index, isDark, theme, onSelect }) {
               }}
               className={`w-1/2 h-full border-r flex items-center justify-end pr-3 ${
                 isDark
-                  ? 'bg-gradient-to-r from-[#141418] to-[#1C1C22] border-[#2E2E36]'
-                  : 'bg-gradient-to-r from-[#EAE7DF] to-[#F3F1EB] border-[#D8D4C8]'
+                  ? 'bg-gradient-to-r from-[#1A1815] to-[#23201C] border-[#383229]'
+                  : 'bg-gradient-to-r from-[#E5DEC9] to-[#EFE9DA] border-[#CFC5B2]'
               }`}
             >
               <span
                 className={`w-1 h-7 rounded-full ${
-                  isDark ? 'bg-[#52525B]' : 'bg-[#A8A29E]'
+                  isDark ? 'bg-[#FF7A45]' : 'bg-[#E85D24]'
                 }`}
               />
             </div>
@@ -806,13 +822,13 @@ function AnimatedProjectCard({ project, index, isDark, theme, onSelect }) {
               }}
               className={`w-1/2 h-full border-l flex items-center justify-start pl-3 ${
                 isDark
-                  ? 'bg-gradient-to-l from-[#141418] to-[#1C1C22] border-[#2E2E36]'
-                  : 'bg-gradient-to-l from-[#EAE7DF] to-[#F3F1EB] border-[#D8D4C8]'
+                  ? 'bg-gradient-to-l from-[#141311] to-[#1D1B18] border-[#383229]'
+                  : 'bg-gradient-to-l from-[#F7F4EE] to-[#EFE9DA] border-[#CFC5B2]'
               }`}
             >
               <span
                 className={`w-1 h-7 rounded-full ${
-                  isDark ? 'bg-[#52525B]' : 'bg-[#A8A29E]'
+                  isDark ? 'bg-[#FF7A45]' : 'bg-[#E85D24]'
                 }`}
               />
             </div>
@@ -823,7 +839,11 @@ function AnimatedProjectCard({ project, index, isDark, theme, onSelect }) {
         <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`text-xs font-mono ${theme.muted}`}>{project.number}</span>
+              <span
+                className={`text-xs font-mono font-semibold px-2 py-0.5 rounded ${theme.surfaceSubtle} ${theme.accentText} border ${theme.border}`}
+              >
+                {project.number}
+              </span>
               {project.tags.map((tag) => (
                 <span
                   key={tag}
@@ -839,7 +859,7 @@ function AnimatedProjectCard({ project, index, isDark, theme, onSelect }) {
                 {project.title}
               </h3>
               <ArrowUpRight
-                className={`w-5 h-5 shrink-0 mt-1 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 ${theme.muted}`}
+                className={`w-5 h-5 shrink-0 mt-1 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 ${theme.accentText}`}
               />
             </div>
 
@@ -903,10 +923,17 @@ function ExperienceTimeline({ theme }) {
   return (
     <div id="experience" className={`border-t pt-12 space-y-8 ${theme.border}`}>
       <Reveal className="space-y-2">
-        <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>Background</p>
+        <div className="flex items-center gap-2">
+          <span className={`inline-block w-2 h-2 ${theme.accentBg}`} />
+          <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.accentText}`}>
+            Background
+          </p>
+        </div>
         <h2 className="text-3xl sm:text-4xl font-light tracking-tight">
           Experience &amp;{' '}
-          <span className="font-serif-editorial italic text-[1.08em]">Education</span>
+          <span className={`font-serif-editorial italic text-[1.08em] ${theme.accentText}`}>
+            Education
+          </span>
         </h2>
       </Reveal>
 
@@ -923,14 +950,14 @@ function ExperienceTimeline({ theme }) {
               {uniqueYears.map((yr) => (
                 <div
                   key={yr}
-                  className="h-16 sm:h-24 flex items-center text-5xl sm:text-7xl font-light tracking-tighter font-mono"
+                  className={`h-16 sm:h-24 flex items-center text-5xl sm:text-7xl font-light tracking-tighter font-mono ${theme.text}`}
                 >
                   {yr}
                 </div>
               ))}
             </div>
           </div>
-          <p className={`text-xs uppercase tracking-[0.18em] mt-1 ${theme.muted}`}>
+          <p className={`text-xs uppercase tracking-[0.18em] mt-1 font-medium ${theme.muted}`}>
             Timeline · 2020 — 2026
           </p>
         </div>
@@ -946,14 +973,18 @@ function ExperienceTimeline({ theme }) {
                   rowRefs.current[idx] = el;
                 }}
                 onMouseEnter={() => setActiveIndex(idx)}
-                className={`py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all duration-300 ${
+                className={`py-5 px-3 -mx-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all duration-300 ${
                   theme.border
-                } ${isRowActive ? 'opacity-100 translate-x-1' : 'opacity-65 hover:opacity-100'}`}
+                } ${
+                  isRowActive
+                    ? `opacity-100 translate-x-1 ${theme.surfaceSubtle}`
+                    : 'opacity-70 hover:opacity-100'
+                }`}
               >
                 <div className="space-y-0.5 flex items-start gap-3">
                   <span
-                    className={`mt-2 w-1.5 h-1.5 rounded-full shrink-0 transition-transform duration-300 ${
-                      isRowActive ? 'bg-emerald-500 scale-125' : 'bg-current opacity-25'
+                    className={`mt-2 w-2 h-2 shrink-0 transition-transform duration-300 ${
+                      isRowActive ? `${theme.accentBg} scale-110` : 'bg-current opacity-25'
                     }`}
                   />
                   <div>
@@ -961,9 +992,9 @@ function ExperienceTimeline({ theme }) {
                     <div className={`text-sm ${theme.muted}`}>{item.org}</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 sm:text-right pl-4 sm:pl-0">
+                <div className="flex items-center gap-3 sm:text-right pl-5 sm:pl-0">
                   <span
-                    className={`text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${theme.border} ${theme.muted}`}
+                    className={`text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${theme.border} ${theme.accentText} font-medium`}
                   >
                     {item.type}
                   </span>
@@ -1054,23 +1085,28 @@ export default function App() {
     }
   }, []);
 
-  // Theme tokens
+  // Theme tokens — vibrant editorial orange accents paired with warm alabaster & deep espresso surfaces
   const theme = {
-    bg: isDark ? 'bg-[#0C0C0E]' : 'bg-[#F8F7F4]',
-    text: isDark ? 'text-[#F4F3EF]' : 'text-[#121212]',
-    muted: isDark ? 'text-[#9A9994]' : 'text-[#5C5B57]',
-    border: isDark ? 'border-[#232327]' : 'border-[#E5E3DC]',
-    surface: isDark ? 'bg-[#131316]' : 'bg-[#FFFFFF]',
-    surfaceSubtle: isDark ? 'bg-[#18181C]' : 'bg-[#F1EFE9]',
-    navBg: isDark ? 'bg-[#0C0C0E]/85' : 'bg-[#F8F7F4]/85',
+    bg: isDark ? 'bg-[#0F0E0D]' : 'bg-[#F7F4EE]',
+    text: isDark ? 'text-[#F3EFE6]' : 'text-[#161513]',
+    muted: isDark ? 'text-[#A69F93]' : 'text-[#635C52]',
+    accentText: isDark ? 'text-[#FF7A45]' : 'text-[#E85D24]',
+    accentBg: isDark ? 'bg-[#FF7A45]' : 'bg-[#E85D24]',
+    border: isDark ? 'border-[#272420]' : 'border-[#D8D0C1]',
+    surface: isDark ? 'bg-[#171614]' : 'bg-[#FDFBF7]',
+    surfaceSubtle: isDark ? 'bg-[#1F1D1A]' : 'bg-[#ECE5D8]',
+    navBg: isDark ? 'bg-[#0F0E0D]/88' : 'bg-[#F7F4EE]/88',
     btnPrimary: isDark
-      ? 'bg-[#F4F3EF] text-[#0C0C0E] hover:bg-[#E2E0D8]'
+      ? 'bg-[#FF7A45] text-[#0F0E0D] hover:bg-[#FF9166]'
+      : 'bg-[#E85D24] text-[#FDFBF7] hover:bg-[#D14D17]',
+    btnBlack: isDark
+      ? 'bg-[#F3EFE6] text-[#0F0E0D] hover:bg-[#E2DDD2]'
       : 'bg-[#121212] text-[#F8F7F4] hover:bg-[#2A2A2E]',
   };
 
   return (
     <div
-      className={`min-h-screen transition-colors duration-300 font-sans-ui antialiased selection:bg-[#121212] selection:text-[#F8F7F4] ${theme.bg} ${theme.text}`}
+      className={`min-h-screen transition-colors duration-300 font-sans-ui antialiased selection:bg-[#E85D24] selection:text-[#FDFBF7] ${theme.bg} ${theme.text}`}
     >
       {/* Google Fonts & Kinetic Animation Keyframes */}
       <style>{`
@@ -1156,8 +1192,10 @@ export default function App() {
         <div
           aria-hidden="true"
           style={{ width: `${scrollProgress}%` }}
-          className={`absolute bottom-0 left-0 h-[1.5px] transition-[width] duration-150 ease-out ${
-            isDark ? 'bg-[#F4F3EF]/70' : 'bg-[#121212]/70'
+          className={`absolute bottom-0 left-0 h-[2.5px] transition-[width] duration-150 ease-out ${
+            isDark
+              ? 'bg-gradient-to-r from-[#B84A1E] via-[#FF7A45] to-[#FFB08E]'
+              : 'bg-gradient-to-r from-[#161513] via-[#E85D24] to-[#FF8A5B]'
           }`}
         />
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
@@ -1165,7 +1203,7 @@ export default function App() {
             href="#"
             className="text-base sm:text-lg font-semibold tracking-tight hover:opacity-75 transition-opacity"
           >
-            Sarvesh<span className="font-serif-editorial italic">.</span>
+            Sarvesh<span className={`font-serif-editorial italic ${theme.accentText}`}>.</span>
           </a>
 
           {/* Desktop Navigation */}
@@ -1196,7 +1234,7 @@ export default function App() {
               href="/Sarvesh-Mahato-UI-Designer-Resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium tracking-wide transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnPrimary}`}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium tracking-wide transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnBlack}`}
             >
               <span>Resume</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1261,7 +1299,7 @@ export default function App() {
               href="/Sarvesh-Mahato-UI-Designer-Resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-full text-sm font-medium ${theme.btnPrimary}`}
+              className={`inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-full text-sm font-medium ${theme.btnBlack}`}
             >
               <span>Resume</span>
               <ArrowUpRight className="w-4 h-4" />
@@ -1277,17 +1315,21 @@ export default function App() {
             <div
               className={`animate-hero-1 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-medium tracking-[0.16em] uppercase ${theme.border} ${theme.surfaceSubtle} ${theme.muted}`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className={`w-1.5 h-1.5 rounded-full ${theme.accentBg} animate-pulse`} />
               <span>UI Designer — Brand &amp; Graphic Design · Bengaluru, India</span>
             </div>
 
             <h1 className="animate-hero-2 text-4xl sm:text-6xl lg:text-[64px] font-light tracking-[-0.03em] leading-[1.08]">
               Crafting{' '}
-              <span className="font-serif-editorial italic font-normal text-[1.08em]">
+              <span
+                className={`font-serif-editorial italic font-normal text-[1.08em] ${theme.accentText}`}
+              >
                 clear interfaces
               </span>
               , cohesive brand systems, and{' '}
-              <span className="font-serif-editorial italic font-normal text-[1.08em]">
+              <span
+                className={`font-serif-editorial italic font-normal text-[1.08em] ${theme.accentText}`}
+              >
                 tactile visual stories.
               </span>
             </h1>
@@ -1312,12 +1354,17 @@ export default function App() {
             {/* Section Header + Filters */}
             <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
               <div className="space-y-2">
-                <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
-                  Curated Portfolio
-                </p>
+                <div className="flex items-center gap-2">
+                  <span className={`inline-block w-2 h-2 ${theme.accentBg}`} />
+                  <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.accentText}`}>
+                    Curated Portfolio
+                  </p>
+                </div>
                 <h2 className="text-3xl sm:text-4xl font-light tracking-tight">
                   Selected{' '}
-                  <span className="font-serif-editorial italic text-[1.08em]">Work</span>
+                  <span className={`font-serif-editorial italic text-[1.08em] ${theme.accentText}`}>
+                    Work
+                  </span>
                 </h2>
               </div>
 
@@ -1332,8 +1379,8 @@ export default function App() {
                       onClick={() => setActiveFilter(filter)}
                       className={`px-4 py-2 rounded-full text-xs font-medium transition-all duration-200 border hover:-translate-y-0.5 active:scale-95 ${
                         isActive
-                          ? `${theme.btnPrimary} border-transparent shadow-sm`
-                          : `${theme.border} ${theme.muted} hover:text-current`
+                          ? `${theme.btnBlack} border-transparent shadow-sm`
+                          : `${theme.border} ${theme.surface} ${theme.muted} hover:text-current`
                       }`}
                     >
                       {filter}
@@ -1365,12 +1412,15 @@ export default function App() {
             {/* Capabilities 3-Column Grid */}
             <div className="space-y-10">
               <Reveal className="space-y-2">
-                <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
-                  Capabilities
-                </p>
+                <div className="flex items-center gap-2">
+                  <span className={`inline-block w-2 h-2 ${theme.accentBg}`} />
+                  <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.accentText}`}>
+                    Capabilities
+                  </p>
+                </div>
                 <h2 className="text-3xl sm:text-4xl font-light tracking-tight">
                   Design craft across{' '}
-                  <span className="font-serif-editorial italic text-[1.08em]">
+                  <span className={`font-serif-editorial italic text-[1.08em] ${theme.accentText}`}>
                     screens &amp; physical spaces.
                   </span>
                 </h2>
@@ -1380,9 +1430,17 @@ export default function App() {
                 {CAPABILITIES.map((cap, idx) => (
                   <Reveal key={cap.number} delay={idx * 90}>
                     <div
-                      className={`h-full rounded-2xl border p-6 sm:p-7 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${theme.border} ${theme.surface}`}
+                      className={`relative overflow-hidden h-full rounded-2xl border p-6 sm:p-7 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${theme.border} ${theme.surface}`}
                     >
-                      <span className={`text-xs font-mono ${theme.muted}`}>{cap.number}</span>
+                      <div
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 top-0 h-[3px] ${theme.accentBg} opacity-80`}
+                      />
+                      <span
+                        className={`inline-block text-xs font-mono font-semibold px-2.5 py-0.5 rounded ${theme.surfaceSubtle} ${theme.accentText}`}
+                      >
+                        {cap.number}
+                      </span>
                       <h3 className="text-lg font-medium tracking-tight">{cap.title}</h3>
                       <p className={`text-sm leading-relaxed ${theme.muted}`}>{cap.description}</p>
                     </div>
@@ -1394,14 +1452,17 @@ export default function App() {
             {/* Toolkit Row */}
             <Reveal className={`border-t pt-12 space-y-8 ${theme.border}`}>
               <div className="space-y-4">
-                <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
-                  Design Toolkit
-                </p>
+                <div className="flex items-center gap-2">
+                  <span className={`inline-block w-2 h-2 ${theme.accentBg}`} />
+                  <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.accentText}`}>
+                    Design Toolkit
+                  </p>
+                </div>
                 <div className="flex flex-wrap gap-2.5">
                   {DESIGN_TOOLKIT.map((tool) => (
                     <span
                       key={tool}
-                      className={`px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.surface}`}
+                      className={`px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.surfaceSubtle}`}
                     >
                       {tool}
                     </span>
@@ -1410,14 +1471,17 @@ export default function App() {
               </div>
 
               <div className="space-y-4">
-                <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>
-                  Design-to-Code
-                </p>
+                <div className="flex items-center gap-2">
+                  <span className={`inline-block w-2 h-2 ${theme.accentBg}`} />
+                  <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.accentText}`}>
+                    Design-to-Code
+                  </p>
+                </div>
                 <div className="flex flex-wrap gap-2.5">
                   {CODE_TOOLKIT.map((tool) => (
                     <span
                       key={tool}
-                      className={`px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 ${theme.border} ${theme.surfaceSubtle} ${theme.muted}`}
+                      className={`px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 ${theme.border} ${theme.surface} ${theme.muted}`}
                     >
                       {tool}
                     </span>
@@ -1433,13 +1497,23 @@ export default function App() {
       </main>
 
       {/* 6. CONTACT FOOTER */}
-      <footer id="contact" className={`border-t py-20 sm:py-28 ${theme.border}`}>
+      <footer
+        id="contact"
+        className={`relative z-10 border-t py-20 sm:py-28 transition-colors duration-300 ${theme.border} ${theme.surfaceSubtle}`}
+      >
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <Reveal className="max-w-3xl space-y-8">
-            <p className={`text-xs uppercase tracking-[0.2em] ${theme.muted}`}>Get in Touch</p>
+            <div className="flex items-center gap-2">
+              <span className={`inline-block w-2 h-2 ${theme.accentBg}`} />
+              <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.accentText}`}>
+                Get in Touch
+              </p>
+            </div>
             <h2 className="text-4xl sm:text-6xl font-light tracking-tight leading-[1.08]">
               Let&apos;s build something{' '}
-              <span className="font-serif-editorial italic font-normal text-[1.08em]">
+              <span
+                className={`font-serif-editorial italic font-normal text-[1.08em] ${theme.accentText}`}
+              >
                 intentional.
               </span>
             </h2>
@@ -1448,7 +1522,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className={`inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnPrimary}`}
+                className={`inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${theme.btnBlack}`}
               >
                 {copiedEmail ? (
                   <>
@@ -1464,33 +1538,33 @@ export default function App() {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 pt-4 text-sm">
+            <div className="relative z-20 flex flex-wrap items-center gap-3 pt-4 text-sm">
               <a
-                href="https://www.linkedin.com/in/sarveshkrmahato"
+                href="https://www.linkedin.com/in/sarveshmahato/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 hover:opacity-70 transition-opacity ${theme.muted}`}
+                className={`cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.surface} ${theme.text}`}
               >
                 <span>LinkedIn</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <ArrowUpRight className={`w-3.5 h-3.5 ${theme.accentText}`} />
               </a>
               <a
                 href="https://github.com/iamsrvh"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 hover:opacity-70 transition-opacity ${theme.muted}`}
+                className={`cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.surface} ${theme.text}`}
               >
                 <span>GitHub</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <ArrowUpRight className={`w-3.5 h-3.5 ${theme.accentText}`} />
               </a>
               <a
                 href="/Sarvesh-Mahato-UI-Designer-Resume.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 hover:opacity-70 transition-opacity ${theme.muted}`}
+                className={`cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${theme.border} ${theme.surface} ${theme.text}`}
               >
                 <span>Resume (PDF)</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <ArrowUpRight className={`w-3.5 h-3.5 ${theme.accentText}`} />
               </a>
             </div>
           </Reveal>
