@@ -7,18 +7,11 @@ import {
   Copy,
   Check,
   Menu,
-  Image as ImageIcon,
   ZoomIn,
 } from 'lucide-react';
 
 /**
  * Project Data
- * To add pictures to any project:
- * 1. Create a folder in VS Code: public/projects/<project-id>/
- * 2. Drop your images inside named:
- *    - cover.png (or .jpg / .webp) -> Main card & top banner image
- *    - 1.png, 2.png, 3.png, 4.png  -> Gallery pictures inside the project page
- * Any image you add will appear automatically (supports .png, .jpg, .jpeg, .webp).
  */
 const PROJECTS = [
   {
@@ -26,12 +19,15 @@ const PROJECTS = [
     number: '01',
     title: 'Ocean Constructions Pvt Ltd',
     tags: ['Brand & Identity'],
-    coverImage: '/projects/ocean-constructions/cover',
     gallery: [
       '/projects/ocean-constructions/1',
       '/projects/ocean-constructions/2',
       '/projects/ocean-constructions/3',
       '/projects/ocean-constructions/4',
+      '/projects/ocean-constructions/5',
+      '/projects/ocean-constructions/6',
+      '/projects/ocean-constructions/7',
+      '/projects/ocean-constructions/8',
     ],
     summary:
       'Co-founded corporate brand identity featuring a metallic geometric logo system, color and typography guidelines, and responsive web presence.',
@@ -51,12 +47,15 @@ const PROJECTS = [
     number: '02',
     title: 'Workplace Campaigns & Spatial Print',
     tags: ['Print & Campaigns'],
-    coverImage: '/projects/inmobi-campus/cover',
     gallery: [
       '/projects/inmobi-campus/1',
       '/projects/inmobi-campus/2',
       '/projects/inmobi-campus/3',
       '/projects/inmobi-campus/4',
+      '/projects/inmobi-campus/5',
+      '/projects/inmobi-campus/6',
+      '/projects/inmobi-campus/7',
+      '/projects/inmobi-campus/8',
     ],
     summary:
       'On-site visual communication suite including sustainability awareness posters, annual recognition wall, laser-engraved dark walnut signage with white ink fill, and an A3 newspaper-style commemorative tribute layout.',
@@ -81,12 +80,15 @@ const PROJECTS = [
     number: '03',
     title: 'Vision Forge — AI Creative Studio',
     tags: ['UI Design'],
-    coverImage: '/projects/vision-forge/cover',
     gallery: [
       '/projects/vision-forge/1',
       '/projects/vision-forge/2',
       '/projects/vision-forge/3',
       '/projects/vision-forge/4',
+      '/projects/vision-forge/5',
+      '/projects/vision-forge/6',
+      '/projects/vision-forge/7',
+      '/projects/vision-forge/8',
     ],
     summary:
       'End-to-end dark-mode SaaS interface design for an AI image editing platform featuring a minimal workspace, tool rail, and interactive before/after preview layout.',
@@ -106,7 +108,6 @@ const PROJECTS = [
     number: '04',
     title: 'Creatives — Personal Art & Visual Explorations',
     tags: ['Creatives', 'Brand & Identity'],
-    coverImage: '/projects/creatives/cover',
     gallery: [
       '/projects/creatives/1',
       '/projects/creatives/2',
@@ -248,58 +249,9 @@ function SmartImage({ basePath, alt, className = '', onLoaded, onAllFailed }) {
 
 /**
  * ProjectPreview
- * Displays cover.* (or falls back to 1.*) from /public/projects/<id>/ in the Work section,
- * and uses the bespoke mockup preview only when no image file is found.
+ * Bespoke vector & editorial compositions displayed on the front-page project cards.
  */
-function ProjectPreview({ project, isDark, expanded = false }) {
-  const candidates = [project.coverImage, ...(project.gallery || []).slice(0, 1)].filter(Boolean);
-  const [candidateIdx, setCandidateIdx] = useState(0);
-  const [coverLoaded, setCoverLoaded] = useState(false);
-  const [allMissing, setAllMissing] = useState(false);
-
-  useEffect(() => {
-    setCandidateIdx(0);
-    setCoverLoaded(false);
-    setAllMissing(false);
-  }, [project.id]);
-
-  const heightClass = expanded ? 'h-72 sm:h-96' : 'h-64 sm:h-72';
-  const activeBasePath = candidates[candidateIdx];
-
-  const handleCandidateFailed = () => {
-    if (candidateIdx < candidates.length - 1) {
-      setCandidateIdx((prev) => prev + 1);
-    } else {
-      setAllMissing(true);
-    }
-  };
-
-  if (!allMissing && activeBasePath) {
-    return (
-      <div className={`relative w-full ${heightClass} overflow-hidden`}>
-        <SmartImage
-          key={activeBasePath}
-          basePath={activeBasePath}
-          alt={`${project.title} preview`}
-          onLoaded={() => setCoverLoaded(true)}
-          onAllFailed={handleCandidateFailed}
-          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
-            coverLoaded ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
-          }`}
-        />
-        {!coverLoaded && <FallbackMockup projectId={project.id} isDark={isDark} expanded={expanded} />}
-      </div>
-    );
-  }
-
-  return <FallbackMockup projectId={project.id} isDark={isDark} expanded={expanded} />;
-}
-
-/**
- * FallbackMockup
- * Bespoke vector & editorial compositions shown when no custom cover file is present yet.
- */
-function FallbackMockup({ projectId, isDark, expanded = false }) {
+function ProjectPreview({ projectId, isDark, expanded = false }) {
   const heightClass = expanded ? 'h-72 sm:h-96' : 'h-64 sm:h-72';
 
   switch (projectId) {
@@ -507,8 +459,7 @@ function FallbackMockup({ projectId, isDark, expanded = false }) {
 
 /**
  * ProjectGallery
- * Renders any pictures placed in /public/projects/<project.id>/1..8
- * with click-to-zoom lightbox support.
+ * Renders uploaded pictures inside the project modal in their full natural aspect ratio.
  */
 function ProjectGallery({ project, theme, onZoomImage }) {
   const [loadedMap, setLoadedMap] = useState({});
@@ -523,18 +474,26 @@ function ProjectGallery({ project, theme, onZoomImage }) {
     .map((basePath) => ({ basePath, url: loadedMap[basePath] }))
     .filter((item) => Boolean(item.url));
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs uppercase tracking-[0.18em] font-semibold">
-          Project Gallery &amp; Visuals
-        </h3>
-        {orderedLoaded.length > 0 && (
-          <span className={`text-xs ${theme.muted}`}>Click any image to enlarge</span>
-        )}
-      </div>
+  const hasPendingProbes = (project.gallery || []).some(
+    (basePath) => !failedMap[basePath] && !loadedMap[basePath]
+  );
 
-      {/* Eager background image probers (not display:none so browsers always load them) */}
+  if (!hasPendingProbes && orderedLoaded.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className={orderedLoaded.length > 0 ? 'space-y-4' : ''}>
+      {orderedLoaded.length > 0 && (
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs uppercase tracking-[0.18em] font-semibold">
+            Project Visuals
+          </h3>
+          <span className={`text-xs ${theme.muted}`}>Click any image to enlarge</span>
+        </div>
+      )}
+
+      {/* Eager background image probers */}
       <div aria-hidden="true" className="w-0 h-0 overflow-hidden opacity-0 pointer-events-none absolute">
         {(project.gallery || []).map((basePath, idx) => {
           if (failedMap[basePath] || loadedMap[basePath]) return null;
@@ -554,46 +513,29 @@ function ProjectGallery({ project, theme, onZoomImage }) {
         })}
       </div>
 
-      {/* Visible Gallery Grid */}
+      {/* Full-Ratio Uncropped Gallery Grid */}
       {orderedLoaded.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div
+          className={`grid grid-cols-1 ${
+            orderedLoaded.length > 1 ? 'md:grid-cols-2' : ''
+          } items-start gap-5`}
+        >
           {orderedLoaded.map(({ basePath, url }, idx) => (
             <div
               key={basePath}
               onClick={() => onZoomImage(url)}
-              className={`group relative overflow-hidden rounded-xl border cursor-zoom-in ${theme.border} ${theme.surfaceSubtle}`}
+              className={`group relative overflow-hidden rounded-xl border cursor-zoom-in transition-shadow duration-300 hover:shadow-lg ${theme.border} ${theme.surfaceSubtle}`}
             >
               <img
                 src={url}
                 alt={`${project.title} visual ${idx + 1}`}
-                className="w-full h-64 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.015]"
               />
               <div className="absolute bottom-3 right-3 p-2 rounded-full bg-black/65 text-white opacity-0 group-hover:opacity-100 transition-opacity">
                 <ZoomIn className="w-4 h-4" />
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Helpful slot note shown when no gallery images have been dropped into /public/projects/ yet */}
-      {orderedLoaded.length === 0 && (
-        <div
-          className={`rounded-xl border border-dashed p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${theme.border} ${theme.surfaceSubtle}`}
-        >
-          <div className={`p-3 rounded-full border ${theme.border} ${theme.surface}`}>
-            <ImageIcon className={`w-5 h-5 ${theme.muted}`} />
-          </div>
-          <div className="space-y-1">
-            <div className="text-sm font-medium">Project Gallery Ready for Your Visuals</div>
-            <p className={`text-xs leading-relaxed ${theme.muted}`}>
-              Drop your images into{' '}
-              <code className="font-mono">/public/projects/{project.id}/</code> named{' '}
-              <code className="font-mono">1.png</code>, <code className="font-mono">2.png</code>,{' '}
-              <code className="font-mono">3.png</code>, or <code className="font-mono">4.png</code>{' '}
-              (supports PNG, JPG, and WebP) to display them automatically here.
-            </p>
-          </div>
         </div>
       )}
     </div>
@@ -802,7 +744,7 @@ function AnimatedProjectCard({ project, index, isDark, theme, onSelect }) {
 
         {/* Visual Mockup / Cover Container with 3D Hinged Door Reveal */}
         <div className={`relative border-b overflow-hidden ${theme.border}`} style={{ perspective: '1100px' }}>
-          <ProjectPreview project={project} isDark={isDark} />
+          <ProjectPreview projectId={project.id} isDark={isDark} />
 
           {/* Left & Right 3D Architectural Doors */}
           <div
@@ -1635,7 +1577,7 @@ export default function App() {
 
             {/* Expanded Visual Showcase */}
             <div className={`border-b ${theme.border}`}>
-              <ProjectPreview project={selectedProject} isDark={isDark} expanded />
+              <ProjectPreview projectId={selectedProject.id} isDark={isDark} expanded />
             </div>
 
             {/* Modal Content */}
